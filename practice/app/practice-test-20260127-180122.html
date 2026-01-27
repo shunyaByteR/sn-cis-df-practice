@@ -1,0 +1,1888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CIS-DF Practice Exam - 20260127-180122</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+        .sidebar {
+            width: 280px;
+            background: #1a1a2e;
+            color: white;
+            padding: 20px;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+        }
+        .sidebar h2 {
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+            color: #4ecca3;
+        }
+        .timer {
+            background: #16213e;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .timer-display {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #4ecca3;
+        }
+        .timer-warning {
+            color: #ff6b6b !important;
+        }
+        .question-nav {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        .nav-btn {
+            width: 40px;
+            height: 40px;
+            border: none;
+            border-radius: 6px;
+            background: #16213e;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+        .nav-btn:hover {
+            background: #4ecca3;
+            color: #1a1a2e;
+        }
+        .nav-btn.current {
+            background: #4ecca3;
+            color: #1a1a2e;
+        }
+        .nav-btn.answered {
+            background: #0f3460;
+        }
+        .nav-btn.flagged {
+            background: #ff6b6b;
+        }
+        .nav-btn.flagged.answered {
+            background: linear-gradient(135deg, #0f3460 50%, #ff6b6b 50%);
+        }
+        .legend {
+            font-size: 0.85rem;
+            margin-top: 15px;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin: 8px 0;
+        }
+        .legend-box {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            margin-right: 10px;
+        }
+        .main-content {
+            flex: 1;
+            margin-left: 280px;
+            padding: 30px;
+        }
+        .exam-header {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .exam-header h1 {
+            color: #1a1a2e;
+            margin-bottom: 10px;
+        }
+        .progress-bar {
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 15px;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4ecca3, #45b393);
+            transition: width 0.3s;
+        }
+        .question-card {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: none;
+        }
+        .question-card.active {
+            display: block;
+        }
+        .question-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        .domain-tag {
+            background: #e8f4f8;
+            color: #0f3460;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        .question-number {
+            color: #666;
+            font-weight: 600;
+        }
+        .question-text {
+            font-size: 1.1rem;
+            margin-bottom: 25px;
+            line-height: 1.7;
+        }
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .option {
+            display: flex;
+            align-items: flex-start;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .option:hover {
+            border-color: #4ecca3;
+            background: #f8fffc;
+        }
+        .option.selected {
+            border-color: #4ecca3;
+            background: #e8f8f3;
+        }
+        .option input {
+            margin-right: 12px;
+            margin-top: 3px;
+            transform: scale(1.2);
+        }
+        .option-label {
+            font-weight: 600;
+            margin-right: 10px;
+            color: #1a1a2e;
+        }
+        .navigation-buttons {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 2px solid #f0f0f0;
+        }
+        .nav-group {
+            display: flex;
+            gap: 10px;
+        }
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: #4ecca3;
+            color: #1a1a2e;
+        }
+        .btn-primary:hover {
+            background: #45b393;
+        }
+        .btn-secondary {
+            background: #e0e0e0;
+            color: #333;
+        }
+        .btn-secondary:hover {
+            background: #d0d0d0;
+        }
+        .btn-flag {
+            background: #fff3f3;
+            color: #ff6b6b;
+            border: 2px solid #ff6b6b;
+        }
+        .btn-flag.flagged {
+            background: #ff6b6b;
+            color: white;
+        }
+        .btn-submit {
+            background: #1a1a2e;
+            color: white;
+        }
+        .btn-submit:hover {
+            background: #16213e;
+        }
+        .results-container {
+            display: none;
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .results-container.active {
+            display: block;
+        }
+        .results-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        .score-circle {
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            background: conic-gradient(#4ecca3 var(--score-percent), #e0e0e0 0);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+        }
+        .score-inner {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+        .score-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #1a1a2e;
+        }
+        .score-label {
+            color: #666;
+        }
+        .pass-status {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-top: 15px;
+        }
+        .pass-status.passed {
+            color: #4ecca3;
+        }
+        .pass-status.failed {
+            color: #ff6b6b;
+        }
+        .domain-breakdown {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+        .domain-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .domain-card h4 {
+            color: #1a1a2e;
+            margin-bottom: 10px;
+        }
+        .domain-score {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #4ecca3;
+        }
+        .domain-detail {
+            font-size: 0.9rem;
+            color: #666;
+            margin-top: 5px;
+        }
+        .review-section {
+            margin-top: 40px;
+        }
+        .review-section h3 {
+            margin-bottom: 20px;
+            color: #1a1a2e;
+        }
+        .review-question {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border-left: 4px solid #e0e0e0;
+        }
+        .review-question.correct {
+            border-left-color: #4ecca3;
+        }
+        .review-question.incorrect {
+            border-left-color: #ff6b6b;
+        }
+        .review-question-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+        .review-status {
+            font-weight: 600;
+        }
+        .review-status.correct {
+            color: #4ecca3;
+        }
+        .review-status.incorrect {
+            color: #ff6b6b;
+        }
+        .explanation {
+            background: #fff;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 15px;
+            font-size: 0.95rem;
+        }
+        .download-btn {
+            display: inline-block;
+            margin-top: 30px;
+            padding: 15px 30px;
+            background: #1a1a2e;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+        .download-btn:hover {
+            background: #16213e;
+        }
+        .multi-select-note {
+            background: #fff3cd;
+            padding: 10px 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+            color: #856404;
+        }
+        @media (max-width: 900px) {
+            .sidebar {
+                display: none;
+            }
+            .main-content {
+                margin-left: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <aside class="sidebar">
+            <h2>CIS-DF Practice Exam</h2>
+            <div class="timer">
+                <div>Time Remaining</div>
+                <div class="timer-display" id="timer">90:00</div>
+            </div>
+            <h2>Question Navigator</h2>
+            <div class="question-nav" id="questionNav"></div>
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-box" style="background: #16213e;"></div>
+                    <span>Not Answered</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-box" style="background: #0f3460;"></div>
+                    <span>Answered</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-box" style="background: #ff6b6b;"></div>
+                    <span>Flagged for Review</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-box" style="background: #4ecca3;"></div>
+                    <span>Current Question</span>
+                </div>
+            </div>
+            <button class="btn btn-submit" style="width: 100%; margin-top: 20px;" onclick="submitExam()">Submit Exam</button>
+        </aside>
+
+        <main class="main-content">
+            <div class="exam-header">
+                <h1>ServiceNow CIS-DF Practice Examination</h1>
+                <p>75 Questions | 90 Minutes | Passing Score: 70%</p>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                </div>
+                <p style="margin-top: 10px; font-size: 0.9rem; color: #666;">
+                    Progress: <span id="answeredCount">0</span>/75 questions answered
+                </p>
+            </div>
+
+            <div id="questionsContainer"></div>
+
+            <div class="results-container" id="resultsContainer">
+                <div class="results-header">
+                    <h2>Exam Results</h2>
+                    <div class="score-circle" id="scoreCircle">
+                        <div class="score-inner">
+                            <div class="score-value" id="scoreValue">0%</div>
+                            <div class="score-label">Score</div>
+                        </div>
+                    </div>
+                    <div class="pass-status" id="passStatus"></div>
+                    <p id="scoreDetails"></p>
+                </div>
+                <div class="domain-breakdown" id="domainBreakdown"></div>
+                <div class="review-section">
+                    <h3>Question Review</h3>
+                    <div id="reviewQuestions"></div>
+                </div>
+                <button class="download-btn" onclick="downloadReport()">Download Report (Markdown)</button>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const questions = [
+            // CONFIGURATION DOMAIN (11 questions)
+            {
+                id: 1,
+                domain: "Configuration",
+                question: "When creating a new CI class using CI Class Manager, which table must the new class extend from?",
+                options: [
+                    "Any table in the system",
+                    "Configuration Item [cmdb_ci] table or its descendants",
+                    "Task [task] table",
+                    "CMDB Relationship [cmdb_rel_ci] table"
+                ],
+                correct: 1,
+                explanation: "CI Class Manager only supports working with CMDB tables. New CI classes must extend from the Configuration Item [cmdb_ci] table or one of its descendant tables to be part of the CMDB hierarchy."
+            },
+            {
+                id: 2,
+                domain: "Configuration",
+                question: "What happens when a new table is created in the CMDB and no identification rules are defined for it?",
+                options: [
+                    "The table cannot store any CIs",
+                    "All incoming CIs are rejected",
+                    "The table inherits identification and reconciliation rules from its parent table",
+                    "Default identification rules are automatically generated"
+                ],
+                correct: 2,
+                explanation: "When a new table is created in the CMDB, it derives identification and reconciliation rules from its parent table if these rules exist. This inheritance ensures data integrity is maintained even for new tables."
+            },
+            {
+                id: 3,
+                domain: "Configuration",
+                question: "In CMDB 360, what information is retained when multiple discovery sources attempt to update the same CI attribute?",
+                options: [
+                    "Only the winning discovery source value",
+                    "Only the most recent discovery source value",
+                    "Complete history about all discovery sources and their proposed values",
+                    "A merged value from all discovery sources"
+                ],
+                correct: 2,
+                explanation: "CMDB 360 retains complete history about discovery sources and proposed values involved in updates of CI attributes, including discovery sources whose values were rejected. This data is stored in the CMDB MultiSource Data [cmdb_multisource_data] table."
+            },
+            {
+                id: 4,
+                domain: "Configuration",
+                question: "Which system property enables CMDB 360 functionality?",
+                options: [
+                    "glide.cmdb.360.enabled",
+                    "glide.identification_engine.multisource_enabled",
+                    "glide.cmdb.multisource.active",
+                    "glide.ire.cmdb360.activate"
+                ],
+                correct: 1,
+                explanation: "The glide.identification_engine.multisource_enabled property enables CMDB 360 functionality. This can be configured by navigating to Configuration > CMDB 360 Properties."
+            },
+            {
+                id: 5,
+                domain: "Configuration",
+                question: "What is the purpose of reconciliation rules in IRE?",
+                options: [
+                    "To uniquely identify CIs in the CMDB",
+                    "To manage authorization and update priority between discovery sources",
+                    "To detect duplicate CIs",
+                    "To classify CIs into appropriate classes"
+                ],
+                correct: 1,
+                explanation: "Reconciliation rules manage authorization and update priority between discovery sources. They reconcile CI attributes by allowing only designated authoritative data sources to write to the CMDB at the CI table and attribute level."
+            },
+            {
+                id: 6,
+                domain: "Configuration",
+                question: "In CI Class Manager, what can you configure for CMDB Health? (Choose two)",
+                type: "multi",
+                options: [
+                    "Orphan rules",
+                    "Discovery schedules",
+                    "Staleness rules",
+                    "Import set transforms"
+                ],
+                correct: [0, 2],
+                explanation: "CI Class Manager allows you to configure CMDB Health settings including orphan rules and staleness rules. These rules determine when CIs are considered orphan or stale based on specified criteria."
+            },
+            {
+                id: 7,
+                domain: "Configuration",
+                question: "What is the difference between the identifyCI() and createOrUpdateCI() APIs?",
+                options: [
+                    "identifyCI() is faster than createOrUpdateCI()",
+                    "identifyCI() does not commit results to the database while createOrUpdateCI() does",
+                    "createOrUpdateCI() only creates new CIs while identifyCI() only updates",
+                    "There is no difference between them"
+                ],
+                correct: 1,
+                explanation: "The identifyCI() API is similar to createOrUpdateCI() but does not commit the result to the database. Use identifyCI() with a given payload to find out if the identification engine will perform insert or update operations, without committing the operation."
+            },
+            {
+                id: 8,
+                domain: "Configuration",
+                question: "What is the purpose of the Configuration Management For Scoped Apps (CMDB) plugin?",
+                options: [
+                    "To enable CMDB Health Dashboard",
+                    "To allow scoped apps to access identification engine APIs",
+                    "To enable Service Mapping",
+                    "To configure CMDB 360"
+                ],
+                correct: 1,
+                explanation: "The Configuration Management For Scoped Apps (CMDB) plugin (com.snc.cmdb.scoped) allows a scoped app in scripts to use the prefix 'sn_cmdb.IdentificationEngine.<method>' to access identification engine APIs."
+            },
+            {
+                id: 9,
+                domain: "Configuration",
+                question: "Which type of query in CMDB 360 allows you to compare attribute values across multiple discovery sources?",
+                options: [
+                    "Get Records query",
+                    "Find Gap query",
+                    "Compare Attribute Values query",
+                    "Discovery Analysis query"
+                ],
+                correct: 2,
+                explanation: "Compare Attribute Values query creates a query that identifies CIs with attribute values that differ across multiple discovery sources or against the CMDB. It queries at least two discovery sources and/or the CMDB for CIs that match your criteria."
+            },
+            {
+                id: 10,
+                domain: "Configuration",
+                question: "What does the 'partial_payloads' option in CreateOrUpdateCIEnhanced API enable?",
+                options: [
+                    "Processing of incomplete CI data with missing required fields",
+                    "Isolation and storage of items that cannot be uniquely identified for later processing",
+                    "Splitting large payloads into smaller batches",
+                    "Partial updates to existing CI attributes"
+                ],
+                correct: 1,
+                explanation: "The partial_payloads option enables IRE to isolate items for which data sources did not provide enough information to uniquely identify the CI. These partial items get stored for potential later processing while other valid items continue processing."
+            },
+            {
+                id: 11,
+                domain: "Configuration",
+                question: "In CMDB 360, what does the 'Data mismatch' card on the dashboard show?",
+                options: [
+                    "CIs with duplicate records",
+                    "CIs where different discovery sources are reporting different values",
+                    "CIs that failed identification",
+                    "CIs with missing mandatory fields"
+                ],
+                correct: 1,
+                explanation: "The Data mismatch card lists CIs for which different discovery sources are reporting different values. CIs that appear when drilling down can reveal issues with individual CIs or reconciliation rules."
+            },
+
+            // INGEST DOMAIN (14 questions)
+            {
+                id: 12,
+                domain: "Ingest",
+                question: "Which Service Graph Connector category includes connectors for AWS, Azure, and GCP?",
+                options: [
+                    "Endpoint or IT asset management",
+                    "Public cloud providers",
+                    "Monitoring and observability",
+                    "Security solutions"
+                ],
+                correct: 1,
+                explanation: "Public cloud providers category includes Service Graph Connectors for AWS, GCP, Microsoft Azure, and Wiz for importing cloud infrastructure data into the CMDB."
+            },
+            {
+                id: 13,
+                domain: "Ingest",
+                question: "Which API should be used exclusively with Import Sets to apply IRE processes?",
+                options: [
+                    "createOrUpdateCI()",
+                    "identifyCI()",
+                    "CMDBTransformUtil",
+                    "CreateOrUpdateCIEnhanced()"
+                ],
+                correct: 2,
+                explanation: "CMDBTransformUtil is an API to be used exclusively with Import Sets to apply Identification and Reconciliation processes to data imported by Import Sets."
+            },
+            {
+                id: 14,
+                domain: "Ingest",
+                question: "What is the primary purpose of Service Graph Connectors?",
+                options: [
+                    "To visualize CI relationships",
+                    "To import and integrate third-party data into CMDB and non-CMDB tables",
+                    "To generate CMDB health reports",
+                    "To configure identification rules"
+                ],
+                correct: 1,
+                explanation: "Service Graph Connectors are used to import and integrate third-party data into CMDB and non-CMDB tables from various external systems and applications."
+            },
+            {
+                id: 15,
+                domain: "Ingest",
+                question: "Which of the following connectors belongs to the 'Endpoint or IT asset management' category? (Choose two)",
+                type: "multi",
+                options: [
+                    "Microsoft SCCM",
+                    "Datadog",
+                    "Microsoft Intune",
+                    "Qualys"
+                ],
+                correct: [0, 2],
+                explanation: "Microsoft SCCM and Microsoft Intune belong to the Endpoint or IT asset management category. Datadog is a Monitoring and observability connector, and Qualys is a Security solutions connector."
+            },
+            {
+                id: 16,
+                domain: "Ingest",
+                question: "What happens when IRE identification process finds that incoming CI data matches multiple existing CIs?",
+                options: [
+                    "The incoming CI is rejected",
+                    "A new CI is created",
+                    "Duplicate CIs are grouped into a de-duplication task for review",
+                    "The oldest matching CI is updated"
+                ],
+                correct: 2,
+                explanation: "When IRE identification process detects duplicate CIs, it groups each set of duplicate CIs into a de-duplication task for review and remediation. A large number of duplicate CIs might be due to weak identification rules."
+            },
+            {
+                id: 17,
+                domain: "Ingest",
+                question: "Which Service Graph Connector category includes AppDynamics, Dynatrace, and New Relic?",
+                options: [
+                    "Security solutions",
+                    "Public cloud providers",
+                    "Monitoring and observability",
+                    "Software, server, or network applications"
+                ],
+                correct: 2,
+                explanation: "Monitoring and observability category includes connectors for APM tools like AppDynamics, Datadog, Dynatrace, New Relic, OpenTelemetry, and SolarWinds."
+            },
+            {
+                id: 18,
+                domain: "Ingest",
+                question: "In IRE, what is the purpose of the sys_object_source_info section in a payload?",
+                options: [
+                    "To specify the target table for the CI",
+                    "To provide unique CI identifier using source_name and source_native_key",
+                    "To define the CI class",
+                    "To set reconciliation priority"
+                ],
+                correct: 1,
+                explanation: "The sys_object_source_info object in the IRE payload provides a unique CI identifier using source_name and source_native_key values. This enables faster identification without relying on matching algorithms."
+            },
+            {
+                id: 19,
+                domain: "Ingest",
+                question: "Which timestamp attribute indicates when a CI was last discovered?",
+                options: [
+                    "first_discovered",
+                    "last_discovered",
+                    "discovery_source",
+                    "source_recency_timestamp"
+                ],
+                correct: 1,
+                explanation: "The last_discovered attribute is the timestamp of when the CI was last discovered. IRE always updates CIs' last_discovered and discovery_source attributes during payload processing."
+            },
+            {
+                id: 20,
+                domain: "Ingest",
+                question: "What type of application service is created when Service Mapping discovers infrastructure using patterns?",
+                options: [
+                    "Dynamic CI Group",
+                    "Tag-based application service",
+                    "Discovered application service",
+                    "Manual application service"
+                ],
+                correct: 2,
+                explanation: "Service Mapping discovers application services using patterns and by following traffic connections. These discovered application services are stored in the Mapped Application Service [cmdb_ci_service_discovered] table."
+            },
+            {
+                id: 21,
+                domain: "Ingest",
+                question: "Which Security solutions category connector is used for vulnerability management data from Qualys?",
+                options: [
+                    "Service Graph Connector for Rapid7",
+                    "Service Graph Connector for Qualys",
+                    "Service Graph Connector for Splunk",
+                    "Service Graph Connector for Netskope"
+                ],
+                correct: 1,
+                explanation: "Service Graph Connector for Qualys is used to import vulnerability management data from Qualys into ServiceNow. It belongs to the Security solutions category."
+            },
+            {
+                id: 22,
+                domain: "Ingest",
+                question: "What is the purpose of reclassification tasks in IRE?",
+                options: [
+                    "To merge duplicate CIs",
+                    "To handle CIs that couldn't be automatically reclassified during identification",
+                    "To delete orphan CIs",
+                    "To update CI relationships"
+                ],
+                correct: 1,
+                explanation: "Reclassification tasks are created for CIs that couldn't be automatically reclassified during the identification process. Review these tasks to locate the CIs and decide whether manual reclassification is appropriate."
+            },
+            {
+                id: 23,
+                domain: "Ingest",
+                question: "Which connector would you use to import endpoint data from Jamf for Apple device management?",
+                options: [
+                    "Service Graph Connector for Microsoft Intune",
+                    "Service Graph Connector for Tanium",
+                    "Service Graph Connector for Jamf",
+                    "Service Graph Connector for VMware Workspace ONE UEM"
+                ],
+                correct: 2,
+                explanation: "Service Graph Connector for Jamf is used to import endpoint data for Apple device management. It belongs to the Endpoint or IT asset management category."
+            },
+            {
+                id: 24,
+                domain: "Ingest",
+                question: "What does the 'deduplicate_payloads' option in CreateOrUpdateCIEnhanced API do?",
+                options: [
+                    "Removes duplicate CIs from the CMDB",
+                    "Deduplicates duplicate items within a payload by merging them into single items",
+                    "Prevents duplicate records in the Source table",
+                    "Identifies and flags duplicate relationships"
+                ],
+                correct: 1,
+                explanation: "The deduplicate_payloads option enables IRE to deduplicate duplicate items within the payload, merging those duplicates into a single payload item for processing."
+            },
+            {
+                id: 25,
+                domain: "Ingest",
+                question: "For dependent CI identification, why is it important to identify the host CI first?",
+                options: [
+                    "Host CIs have higher priority in reconciliation",
+                    "Dependent CIs need the host context for unique identification",
+                    "Host CIs determine the CI class of dependent items",
+                    "It improves performance of the identification process"
+                ],
+                correct: 1,
+                explanation: "Dependent relationships force the identification process to first identify the host (independent CI) and then, in the context of the host, uniquely identify the dependent CI. This is necessary because dependent CIs like applications can run on multiple hosts with identical paths."
+            },
+
+            // GOVERN DOMAIN (26 questions)
+            {
+                id: 26,
+                domain: "Govern",
+                question: "Which three KPIs does CMDB Health calculate aggregated scores for?",
+                options: [
+                    "Accuracy, Availability, Accessibility",
+                    "Correctness, Compliance, Completeness",
+                    "Quality, Quantity, Consistency",
+                    "Reliability, Relevance, Recency"
+                ],
+                correct: 1,
+                explanation: "CMDB Health calculates aggregated scores for three Key Performance Indicators (KPIs): Correctness, Compliance, and Completeness. Each KPI consists of multiple sub-metrics."
+            },
+            {
+                id: 27,
+                domain: "Govern",
+                question: "What metrics are included in the Correctness KPI? (Choose three)",
+                type: "multi",
+                options: [
+                    "Orphan",
+                    "Staleness",
+                    "Duplicate",
+                    "Required"
+                ],
+                correct: [0, 1, 2],
+                explanation: "The Correctness KPI includes Orphan, Staleness, and Duplicate metrics. The Required metric is part of the Completeness KPI."
+            },
+            {
+                id: 28,
+                domain: "Govern",
+                question: "What is the default staleness duration in the base system for the Configuration Item [cmdb_ci] class?",
+                options: [
+                    "30 days",
+                    "45 days",
+                    "60 days",
+                    "90 days"
+                ],
+                correct: 2,
+                explanation: "The base system includes a default staleness rule for the Configuration Item [cmdb_ci] class which sets the Effective Duration time to 60 days. This rule applies to all extended CMDB classes."
+            },
+            {
+                id: 29,
+                domain: "Govern",
+                question: "How is a CI determined to be orphan in CMDB Health?",
+                options: [
+                    "When it has not been updated within the staleness period",
+                    "When it satisfies criteria in an orphan rule or has missing data in its table",
+                    "When it has duplicate identification attributes",
+                    "When its mandatory fields are not populated"
+                ],
+                correct: 1,
+                explanation: "A CI is determined to be orphan if it satisfies the criteria in an orphan rule (checking for specific attributes and relationships) or if data is missing for the CI in its respective table or parent tables."
+            },
+            {
+                id: 30,
+                domain: "Govern",
+                question: "What must be activated for the Compliance KPI to show results in CMDB Health?",
+                options: [
+                    "CMDB Health Dashboard jobs",
+                    "Audit functionality",
+                    "Data Manager policies",
+                    "Reconciliation rules"
+                ],
+                correct: 1,
+                explanation: "Audit must be activated for the compliance KPI to show results. The Compliance KPI is based on the results of actual CMDB audit runs that compare actual values against expected values."
+            },
+            {
+                id: 31,
+                domain: "Govern",
+                question: "In CMDB Health, how is the duplicate count calculated for a set of duplicate CIs?",
+                options: [
+                    "Total number of CIs in the set",
+                    "Total number of CIs in the set minus one",
+                    "Number of unique identification rule matches",
+                    "Number of CIs with matching serial numbers"
+                ],
+                correct: 1,
+                explanation: "In a set of duplicate CIs, the count of duplicate CIs is the total number of CIs in the set, minus one. The detailed graphs for a duplicate set display all the CIs in the set."
+            },
+            {
+                id: 32,
+                domain: "Govern",
+                question: "What is the purpose of CMDB Data Manager?",
+                options: [
+                    "To configure identification rules",
+                    "To create and manage policies for bulk CI life-cycle operations",
+                    "To visualize CI dependencies",
+                    "To generate health reports"
+                ],
+                correct: 1,
+                explanation: "CMDB Data Manager is a policy-driven framework for bulk management of CI life-cycle operations such as deletion, archival, and attestation. It helps maintain the CMDB in a healthy and efficient operational state."
+            },
+            {
+                id: 33,
+                domain: "Govern",
+                question: "Which policy type in CMDB Data Manager removes a CI with no option to restore it?",
+                options: [
+                    "Archive",
+                    "Retire",
+                    "Delete",
+                    "Attestation"
+                ],
+                correct: 2,
+                explanation: "The Delete policy type removes a CI from its current table with no option to restore the CI into an active state. This is an irreversible operation."
+            },
+            {
+                id: 34,
+                domain: "Govern",
+                question: "What is the difference between Archive and Retire policy types?",
+                options: [
+                    "Archive removes from views while Retire keeps CI in views and processes",
+                    "Retire removes from views while Archive keeps CI in views",
+                    "Both remove CIs from all views",
+                    "There is no difference"
+                ],
+                correct: 0,
+                explanation: "Archive removes a CI from its current table and stores it in a separate archive table, excluding it from views and features. Retire keeps the CI active in list views and in processes such as CMDB Health."
+            },
+            {
+                id: 35,
+                domain: "Govern",
+                question: "What defines an orphan relationship in CMDB Health?",
+                options: [
+                    "A relationship between two stale CIs",
+                    "A relationship missing either a parent CI, child CI, or both",
+                    "A relationship with incorrect type",
+                    "A duplicate relationship"
+                ],
+                correct: 1,
+                explanation: "An orphan relationship is a relationship that is missing either a parent CI, a child CI, or both. This indicates data integrity issues in the CMDB."
+            },
+            {
+                id: 36,
+                domain: "Govern",
+                question: "What happens to a relationship when one of its CIs becomes stale?",
+                options: [
+                    "The relationship is automatically deleted",
+                    "The relationship becomes an orphan relationship",
+                    "The relationship becomes a stale relationship",
+                    "Nothing happens to the relationship"
+                ],
+                correct: 2,
+                explanation: "A relationship in which a stale CI is a parent or a child is determined to be a stale relationship. This is tracked as part of the Relationships health metrics."
+            },
+            {
+                id: 37,
+                domain: "Govern",
+                question: "Which views are available in the CMDB Health Dashboard? (Choose three)",
+                type: "multi",
+                options: [
+                    "Class View",
+                    "Service View",
+                    "Health Group View",
+                    "Relationship View"
+                ],
+                correct: [0, 1, 2],
+                explanation: "The CMDB Health Dashboard provides Class View, Service View, and Health Group View. Relationship health is viewed in the separate Relationship Health Dashboard."
+            },
+            {
+                id: 38,
+                domain: "Govern",
+                question: "What is the purpose of CMDB remediation rules?",
+                options: [
+                    "To prevent duplicate CIs from being created",
+                    "To apply corrective actions to unhealthy CIs in a standardized fashion",
+                    "To configure identification rules",
+                    "To schedule health dashboard jobs"
+                ],
+                correct: 1,
+                explanation: "CMDB remediation rules provide a framework for configuring CI remediation. They let you proactively apply corrective actions to unhealthy CIs in a managed and standardized fashion."
+            },
+            {
+                id: 39,
+                domain: "Govern",
+                question: "What is the Attestation policy type in CMDB Data Manager used for?",
+                options: [
+                    "To verify that CI attributes match expected values",
+                    "To verify the existence of actual IT infrastructure and applications",
+                    "To audit CMDB compliance",
+                    "To merge duplicate CIs"
+                ],
+                correct: 1,
+                explanation: "Attestation policy type assigns and processes attestation tasks that verify the existence of actual IT infrastructure and applications that you own. This supports the integrity of the CMDB."
+            },
+            {
+                id: 40,
+                domain: "Govern",
+                question: "What determines the retirement state for classes in CMDB Data Manager?",
+                options: [
+                    "Staleness rules",
+                    "Retirement definitions",
+                    "Orphan rules",
+                    "Reconciliation rules"
+                ],
+                correct: 1,
+                explanation: "Retirement definitions specify the retirement state for classes in your organization. Tables targeted in CMDB Data Manager life-cycle policies must be associated with an active retirement definition."
+            },
+            {
+                id: 41,
+                domain: "Govern",
+                question: "What is stored in the CMDB Data Foundations Metric Scores table?",
+                options: [
+                    "Individual CI health scores",
+                    "Metrics scores calculated by the CMDB Get Well Metric Collection job",
+                    "Discovery source priorities",
+                    "Reconciliation rule configurations"
+                ],
+                correct: 1,
+                explanation: "The CMDB Data Foundations Metric Scores [sn_getwell_cmdb_score] table stores metrics scores calculated by the CMDB Get Well Metric Collection scheduled job."
+            },
+            {
+                id: 42,
+                domain: "Govern",
+                question: "What does the 'Required' metric in CMDB Health measure?",
+                options: [
+                    "Percentage of CIs with all recommended fields populated",
+                    "Percentage of CIs where mandatory fields are not populated",
+                    "Percentage of CIs with valid identification rules",
+                    "Percentage of CIs meeting compliance audits"
+                ],
+                correct: 1,
+                explanation: "The Required metric measures the percentage of CIs in which fields that are defined as mandatory are not populated. Required fields are equivalent to fields specified as mandatory in the system dictionary."
+            },
+            {
+                id: 43,
+                domain: "Govern",
+                question: "How does CMDB Health handle domain separation?",
+                options: [
+                    "It does not support domain separation",
+                    "It shows health data only from the global domain",
+                    "It is domain aware and shows health based on the logged-on user domain",
+                    "It requires separate installations per domain"
+                ],
+                correct: 2,
+                explanation: "CMDB Health is domain aware. If domain separation is activated, the CMDB Health Dashboard shows health based on data, rules, and settings from the logged-on user domain."
+            },
+            {
+                id: 44,
+                domain: "Govern",
+                question: "What is the purpose of the Certification policy type in CMDB Data Manager?",
+                options: [
+                    "To certify that CIs exist in the infrastructure",
+                    "To certify that specific attributes have specific required values",
+                    "To certify CMDB Health compliance",
+                    "To certify discovery source accuracy"
+                ],
+                correct: 1,
+                explanation: "The Certification policy type is used to certify that specific attributes are of a specific value required for the business."
+            },
+            {
+                id: 45,
+                domain: "Govern",
+                question: "What happens to archived CIs at the end of their retention period?",
+                options: [
+                    "They are restored to active state",
+                    "They are moved to a permanent archive",
+                    "They are deleted from the archive table",
+                    "They remain in the archive indefinitely"
+                ],
+                correct: 2,
+                explanation: "During the retention period, archived CIs can be manually restored into active state. At the end of the retention period, archived CIs are deleted from their archive table."
+            },
+            {
+                id: 46,
+                domain: "Govern",
+                question: "Which scheduled job calculates and stores compliant CI details for CMDB Data Foundations metrics?",
+                options: [
+                    "CMDB Health Dashboard jobs",
+                    "CMDB Get Well Metric Collection",
+                    "CMDB Data Foundations PA Metric Collection",
+                    "Archive scheduled job"
+                ],
+                correct: 1,
+                explanation: "CMDB Get Well Metric Collection scheduled job calculates and stores details for compliant CIs associated with metrics, populating the list view of the metrics. Data appears on the dashboard only after the first run of this job."
+            },
+            {
+                id: 47,
+                domain: "Govern",
+                question: "What is a duplicate relationship in CMDB Health?",
+                options: [
+                    "Two relationships pointing to the same CI",
+                    "Relationships with identical parent and child CIs, type, and port",
+                    "Relationships created by multiple discovery sources",
+                    "Relationships between duplicate CIs"
+                ],
+                correct: 1,
+                explanation: "Duplicate relationships have identical parent and child CIs, identical relationship type, and an identical port. In a set of duplicate relationships, the duplicate count is total minus one."
+            },
+            {
+                id: 48,
+                domain: "Govern",
+                question: "What is the 'Delete CMDB Related Entry' policy type used for?",
+                options: [
+                    "To delete orphan CIs from the CMDB",
+                    "To clean up stale or irrelevant data from non-CMDB related tables",
+                    "To remove duplicate relationships",
+                    "To delete retired CIs"
+                ],
+                correct: 1,
+                explanation: "Delete CMDB Related Entry policy type is used to clean up any irrelevant or stale data from related tables (non-CMDB tables that reference CMDB CIs) to help keep CMDB data healthy."
+            },
+            {
+                id: 49,
+                domain: "Govern",
+                question: "What does the Recommended metric in CMDB Health measure?",
+                options: [
+                    "Percentage of CIs following best practices",
+                    "Percentage of CIs where recommended fields are not populated",
+                    "Percentage of CIs with recommended relationships",
+                    "Percentage of CIs using recommended identification rules"
+                ],
+                correct: 1,
+                explanation: "The Recommended metric measures the percentage of CIs in which fields that are set as recommended are not populated. Out-of-box, no recommended fields are specified."
+            },
+            {
+                id: 50,
+                domain: "Govern",
+                question: "What role is required to access the CMDB Data Foundations dashboard?",
+                options: [
+                    "sn_cmdb_user only",
+                    "admin, itil_admin, or asset roles",
+                    "cmdb_admin only",
+                    "Any authenticated user"
+                ],
+                correct: 1,
+                explanation: "To access the CMDB Data Foundations dashboard, users must be configured with the admin, itil_admin, or asset roles."
+            },
+            {
+                id: 51,
+                domain: "Govern",
+                question: "What is the CI exclusion list in CMDB Data Manager?",
+                options: [
+                    "A list of CIs to be deleted",
+                    "A set of CIs to which policies of a specified type don't apply",
+                    "A list of classes excluded from health metrics",
+                    "A list of discovery sources to ignore"
+                ],
+                correct: 1,
+                explanation: "A CI exclusion list is a set of CIs to which policies of a specified type don't apply. This allows you to protect certain CIs from automated policy actions."
+            },
+
+            // INSIGHT DOMAIN (15 questions)
+            {
+                id: 52,
+                domain: "Insight",
+                question: "What does Unified Map combine into a single map experience?",
+                options: [
+                    "CMDB Health and CMDB 360",
+                    "Dependency Views and Service Mapping",
+                    "Query Builder and NLQ",
+                    "Data Manager and Health Dashboard"
+                ],
+                correct: 1,
+                explanation: "Unified Map combines some of the capabilities of Dependency Views and Service Mapping into a single map experience, displaying a graphical hierarchical map of the CMDB."
+            },
+            {
+                id: 53,
+                domain: "Insight",
+                question: "What is the starting point called in a Dependency Views map?",
+                options: [
+                    "Entry point",
+                    "Root CI or root node",
+                    "Primary CI",
+                    "Central node"
+                ],
+                correct: 1,
+                explanation: "A Dependency Views map has one starting point, called the root CI or root node of the map. The root CI is surrounded by a darker frame with a pulsing effect."
+            },
+            {
+                id: 54,
+                domain: "Insight",
+                question: "What does the CSDM Data Foundations dashboard display?",
+                options: [
+                    "CMDB Health scores",
+                    "Key CSDM metrics on a single page",
+                    "Service Graph Connector status",
+                    "Discovery schedules"
+                ],
+                correct: 1,
+                explanation: "The CSDM Data Foundations dashboard displays key CSDM metrics on a single page to assist you in getting the full benefit from your ServiceNow AI Platform products."
+            },
+            {
+                id: 55,
+                domain: "Insight",
+                question: "By default, how many levels of relationships does a Dependency Views map display?",
+                options: [
+                    "1 level",
+                    "2 levels",
+                    "3 levels",
+                    "5 levels"
+                ],
+                correct: 2,
+                explanation: "By default the Dependency Views map displays 3 levels, both upstream and downstream relationships. Administrators can configure the number of levels displayed."
+            },
+            {
+                id: 56,
+                domain: "Insight",
+                question: "What is displayed on the 'CIs not reported by discovery sources' card in CMDB 360?",
+                options: [
+                    "CIs that have never been discovered",
+                    "CIs discovered by multiple sources where one source has stopped reporting",
+                    "CIs without any discovery source",
+                    "Stale CIs from all sources"
+                ],
+                correct: 1,
+                explanation: "The 'CIs not reported by discovery sources' card lists CIs that are discovered by multiple discovery sources, but one or more of the discovery sources has stopped reporting within a specified number of days."
+            },
+            {
+                id: 57,
+                domain: "Insight",
+                question: "Which query type in CMDB 360 analyzes gaps in discovery sources reporting?",
+                options: [
+                    "Get Records query",
+                    "Find Gap query",
+                    "Compare Attribute Values query",
+                    "Coverage Analysis query"
+                ],
+                correct: 1,
+                explanation: "Find Gap query creates a query to analyze gaps in discovery sources reporting your CMDB 360 data. It queries discovery sources that report CIs against discovery sources that don't report those same CIs."
+            },
+            {
+                id: 58,
+                domain: "Insight",
+                question: "What are the four tabs on the CMDB Data Foundations dashboard?",
+                options: [
+                    "Health, Compliance, Performance, Security",
+                    "Best Practices, Customizations, Data Management Practices, ITSM Processes",
+                    "Configuration, Ingest, Govern, Insight",
+                    "Classes, Services, Groups, Relationships"
+                ],
+                correct: 1,
+                explanation: "The CMDB Data Foundations dashboard provides four tabs: Best Practices, Customizations, Data Management Practices, and ITSM Processes, each grouping a distinctive set of CMDB metrics."
+            },
+            {
+                id: 59,
+                domain: "Insight",
+                question: "What does the Remediation playbook URL in CMDB Data Foundations metrics link to?",
+                options: [
+                    "ServiceNow documentation",
+                    "Now Support knowledge articles with remediation guidelines",
+                    "Community forum posts",
+                    "Configuration settings"
+                ],
+                correct: 1,
+                explanation: "Remediation playbook URLs link to remediation playbook articles in Now Support. These knowledge articles provide context, guidelines to help remediate issues, and details to bring CIs into compliance."
+            },
+            {
+                id: 60,
+                domain: "Insight",
+                question: "What does a Dependency Views map indicator show?",
+                options: [
+                    "CI health score",
+                    "If a CI has any active, pending issues",
+                    "Discovery source of the CI",
+                    "CI class hierarchy"
+                ],
+                correct: 1,
+                explanation: "In a Dependency Views map, map indicators indicate if a CI has any active, pending issues. You can investigate the tasks connected to a CI to get more details."
+            },
+            {
+                id: 61,
+                domain: "Insight",
+                question: "What is displayed in the 'Discovery sources' tile on the CMDB 360 dashboard?",
+                options: [
+                    "Discovery schedule configurations",
+                    "Aggregated counts for discovery sources and CI coverage",
+                    "Discovery error logs",
+                    "Discovery source credentials"
+                ],
+                correct: 1,
+                explanation: "The Discovery sources tile shows aggregated counts for your discovery sources. It also includes coverage cards showing a breakdown of CIs per the number of discovery sources reporting those CIs."
+            },
+            {
+                id: 62,
+                domain: "Insight",
+                question: "Which roles can view Dependency Views maps and perform all actions?",
+                options: [
+                    "sn_cmdb_user only",
+                    "itil and ecmdb_admin",
+                    "admin only",
+                    "cmdb_read"
+                ],
+                correct: 1,
+                explanation: "Users with the itil and ecmdb_admin roles can view maps and perform all actions in the map, including access to map views and saved filters."
+            },
+            {
+                id: 63,
+                domain: "Insight",
+                question: "On the CMDB 360 Multisource Data Preview page, what does green highlighting indicate?",
+                options: [
+                    "Values that need remediation",
+                    "Discovery source values used for the current CMDB value",
+                    "Recommended values",
+                    "New values not yet committed"
+                ],
+                correct: 1,
+                explanation: "On the Multisource Data Preview page, a discovery source value that was used for the current CMDB value is highlighted in green. These values are identical to the CMDB value of the attribute."
+            },
+            {
+                id: 64,
+                domain: "Insight",
+                question: "What information does the Priority column in CMDB Data Foundations metrics list view show?",
+                options: [
+                    "Processing order for metric calculations",
+                    "Calculated priority based on weight and severity of percentage score",
+                    "User-defined importance ranking",
+                    "Default system priority"
+                ],
+                correct: 1,
+                explanation: "Priority is a calculation of the weight of the metric and the severity of the percentage score. Priority ranges from 1-Critical (highest) to 5-Low (lowest). Metrics are listed in priority order."
+            },
+            {
+                id: 65,
+                domain: "Insight",
+                question: "What does the 'CIs Processed via IRE' metric in CMDB Data Foundations measure?",
+                options: [
+                    "Total CIs in the CMDB",
+                    "CIs created or updated through IRE processes",
+                    "CIs pending identification",
+                    "CIs with identification rule matches"
+                ],
+                correct: 1,
+                explanation: "The CIs Processed via IRE metric measures the percentage of CIs that have been created or updated through IRE processes, which is a best practice for maintaining data integrity."
+            },
+            {
+                id: 66,
+                domain: "Insight",
+                question: "Which scheduling job provides trending data over time for non-compliant CIs in CMDB Data Foundations?",
+                options: [
+                    "CMDB Get Well Metric Collection",
+                    "CMDB Data Foundations PA Metric Collection",
+                    "CMDB Health Dashboard jobs",
+                    "Archive scheduled job"
+                ],
+                correct: 1,
+                explanation: "CMDB Data Foundations PA Metric Collection (Performance Analytics job) calculates non-compliant CIs and populates PA widgets on the dashboard, providing trending data over time."
+            },
+
+            // CSDM DOMAIN (9 questions)
+            {
+                id: 67,
+                domain: "CSDM",
+                question: "What does CSDM stand for?",
+                options: [
+                    "Configuration Service Data Model",
+                    "Common Service Data Model",
+                    "Core System Data Management",
+                    "Centralized Service Discovery Module"
+                ],
+                correct: 1,
+                explanation: "CSDM stands for Common Service Data Model. It helps streamline service types and service offerings by providing a standardized data model for ServiceNow."
+            },
+            {
+                id: 68,
+                domain: "CSDM",
+                question: "Which table stores discovered application services?",
+                options: [
+                    "cmdb_ci_service",
+                    "cmdb_ci_service_discovered",
+                    "cmdb_ci_app_service",
+                    "cmdb_ci_service_auto"
+                ],
+                correct: 1,
+                explanation: "Discovered application services have the service classification of application service and are stored in the Mapped Application Service [cmdb_ci_service_discovered] table."
+            },
+            {
+                id: 69,
+                domain: "CSDM",
+                question: "What is an entry point in an application service?",
+                options: [
+                    "The first CI discovered in the service",
+                    "A point where clients access a service instance",
+                    "The primary database of the service",
+                    "The configuration management entry"
+                ],
+                correct: 1,
+                explanation: "Each application service contains an entry point as the top-level CI. An entry point is where clients access a service instance, typically a URL or IP address and port combination."
+            },
+            {
+                id: 70,
+                domain: "CSDM",
+                question: "Which CSDM-related objects can application services have relationships with? (Choose two)",
+                type: "multi",
+                options: [
+                    "Business Application",
+                    "Technical Service Offerings",
+                    "CMDB Groups",
+                    "Discovery Schedules"
+                ],
+                correct: [0, 1],
+                explanation: "CSDM helps you add relationships between application services and other service-related objects including Business Application, Technical Service Offerings, or Business Service Offerings."
+            },
+            {
+                id: 71,
+                domain: "CSDM",
+                question: "What type of application service is created based on CMDB group membership?",
+                options: [
+                    "Discovered application service",
+                    "Dynamic CI Group",
+                    "Tag-based application service",
+                    "Manual application service"
+                ],
+                correct: 1,
+                explanation: "Dynamic CI groups act as application services where the members of the CMDB groups associated with the dynamic CI group populate the application service."
+            },
+            {
+                id: 72,
+                domain: "CSDM",
+                question: "What distinguishes a Dynamic application service from other types?",
+                options: [
+                    "It is discovered by Service Mapping",
+                    "It includes only CIs from CI relationships stored in cmdb_rel_ci table and updates automatically",
+                    "It uses tags for membership",
+                    "It is created manually by users"
+                ],
+                correct: 1,
+                explanation: "A dynamic application service includes only CIs that are part of CI relationships stored in the CMDB CI Relationship [cmdb_rel_ci] table and updates automatically to reflect changes."
+            },
+            {
+                id: 73,
+                domain: "CSDM",
+                question: "Which table stores tag-based application services?",
+                options: [
+                    "cmdb_ci_service_discovered",
+                    "cmdb_ci_query_based_service",
+                    "cmdb_ci_service_by_tags",
+                    "cmdb_ci_service_calculated"
+                ],
+                correct: 2,
+                explanation: "Tag-based application services have the service classification of application service and are stored in the Tag-based Application Service [cmdb_ci_service_by_tags] table."
+            },
+            {
+                id: 74,
+                domain: "CSDM",
+                question: "Which ServiceNow business units use application services? (Choose two)",
+                type: "multi",
+                options: [
+                    "ITOM Health",
+                    "HR Service Delivery",
+                    "IT Service Management",
+                    "Field Service Management"
+                ],
+                correct: [0, 2],
+                explanation: "Application services provide foundation for operation of ITOM Health (for service-impact events), IT Service Management (for managing and delivering services), and other ServiceNow business units."
+            },
+            {
+                id: 75,
+                domain: "CSDM",
+                question: "Why should manual mapping of application services be avoided when possible?",
+                options: [
+                    "It is more expensive",
+                    "It requires admin role",
+                    "It is time consuming and must be manually updated when topology changes",
+                    "It doesn't support all CI types"
+                ],
+                correct: 2,
+                explanation: "Manual mapping should be avoided because it's time consuming, information needed is often unavailable, and whenever changes are made to the application service topology, the service map must be manually updated."
+            }
+        ];
+
+        let currentQuestion = 0;
+        let answers = {};
+        let flagged = new Set();
+        let timeRemaining = 90 * 60; // 90 minutes in seconds
+        let timerInterval;
+        let examSubmitted = false;
+
+        function initExam() {
+            renderQuestionNav();
+            renderQuestions();
+            startTimer();
+            showQuestion(0);
+        }
+
+        function renderQuestionNav() {
+            const nav = document.getElementById('questionNav');
+            nav.innerHTML = '';
+            for (let i = 0; i < questions.length; i++) {
+                const btn = document.createElement('button');
+                btn.className = 'nav-btn';
+                btn.textContent = i + 1;
+                btn.onclick = () => showQuestion(i);
+                btn.id = `nav-${i}`;
+                nav.appendChild(btn);
+            }
+        }
+
+        function renderQuestions() {
+            const container = document.getElementById('questionsContainer');
+            container.innerHTML = '';
+
+            questions.forEach((q, index) => {
+                const isMulti = q.type === 'multi';
+                const inputType = isMulti ? 'checkbox' : 'radio';
+
+                let optionsHtml = '';
+                const labels = ['A', 'B', 'C', 'D'];
+                q.options.forEach((opt, optIndex) => {
+                    optionsHtml += `
+                        <label class="option" id="option-${index}-${optIndex}">
+                            <input type="${inputType}" name="q${index}" value="${optIndex}"
+                                   onchange="selectAnswer(${index}, ${optIndex}, ${isMulti})">
+                            <span class="option-label">${labels[optIndex]}.</span>
+                            <span>${opt}</span>
+                        </label>
+                    `;
+                });
+
+                const multiNote = isMulti ? `<div class="multi-select-note">Select all that apply (${Array.isArray(q.correct) ? q.correct.length : 2} correct answers)</div>` : '';
+
+                const card = document.createElement('div');
+                card.className = 'question-card';
+                card.id = `question-${index}`;
+                card.innerHTML = `
+                    <div class="question-meta">
+                        <span class="domain-tag">${q.domain}</span>
+                        <span class="question-number">Question ${index + 1} of ${questions.length}</span>
+                    </div>
+                    ${multiNote}
+                    <div class="question-text">${q.question}</div>
+                    <div class="options">${optionsHtml}</div>
+                    <div class="navigation-buttons">
+                        <div class="nav-group">
+                            <button class="btn btn-secondary" onclick="prevQuestion()" ${index === 0 ? 'disabled' : ''}>Previous</button>
+                            <button class="btn btn-primary" onclick="nextQuestion()">${index === questions.length - 1 ? 'Review' : 'Next'}</button>
+                        </div>
+                        <button class="btn btn-flag" id="flag-btn-${index}" onclick="toggleFlag(${index})">Flag for Review</button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function showQuestion(index) {
+            document.querySelectorAll('.question-card').forEach(card => card.classList.remove('active'));
+            document.getElementById(`question-${index}`).classList.add('active');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('current'));
+            document.getElementById(`nav-${index}`).classList.add('current');
+
+            currentQuestion = index;
+        }
+
+        function selectAnswer(questionIndex, optionIndex, isMulti) {
+            if (isMulti) {
+                if (!answers[questionIndex]) {
+                    answers[questionIndex] = [];
+                }
+                const idx = answers[questionIndex].indexOf(optionIndex);
+                if (idx > -1) {
+                    answers[questionIndex].splice(idx, 1);
+                } else {
+                    answers[questionIndex].push(optionIndex);
+                }
+            } else {
+                answers[questionIndex] = optionIndex;
+            }
+
+            updateNavButton(questionIndex);
+            updateProgress();
+
+            // Update option styling
+            const options = document.querySelectorAll(`#question-${questionIndex} .option`);
+            options.forEach((opt, i) => {
+                if (isMulti) {
+                    opt.classList.toggle('selected', answers[questionIndex]?.includes(i));
+                } else {
+                    opt.classList.toggle('selected', answers[questionIndex] === i);
+                }
+            });
+        }
+
+        function updateNavButton(index) {
+            const btn = document.getElementById(`nav-${index}`);
+            const hasAnswer = answers[index] !== undefined &&
+                             (Array.isArray(answers[index]) ? answers[index].length > 0 : true);
+
+            btn.classList.toggle('answered', hasAnswer);
+            btn.classList.toggle('flagged', flagged.has(index));
+        }
+
+        function updateProgress() {
+            const answered = Object.keys(answers).filter(k => {
+                const a = answers[k];
+                return a !== undefined && (Array.isArray(a) ? a.length > 0 : true);
+            }).length;
+
+            document.getElementById('answeredCount').textContent = answered;
+            document.getElementById('progressFill').style.width = `${(answered / questions.length) * 100}%`;
+        }
+
+        function prevQuestion() {
+            if (currentQuestion > 0) {
+                showQuestion(currentQuestion - 1);
+            }
+        }
+
+        function nextQuestion() {
+            if (currentQuestion < questions.length - 1) {
+                showQuestion(currentQuestion + 1);
+            }
+        }
+
+        function toggleFlag(index) {
+            const btn = document.getElementById(`flag-btn-${index}`);
+            if (flagged.has(index)) {
+                flagged.delete(index);
+                btn.classList.remove('flagged');
+                btn.textContent = 'Flag for Review';
+            } else {
+                flagged.add(index);
+                btn.classList.add('flagged');
+                btn.textContent = 'Flagged';
+            }
+            updateNavButton(index);
+        }
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                timeRemaining--;
+
+                const minutes = Math.floor(timeRemaining / 60);
+                const seconds = timeRemaining % 60;
+                const display = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+
+                const timerEl = document.getElementById('timer');
+                timerEl.textContent = display;
+
+                if (timeRemaining <= 300) { // 5 minutes warning
+                    timerEl.classList.add('timer-warning');
+                }
+
+                if (timeRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    alert('Time is up! Your exam will be submitted automatically.');
+                    submitExam();
+                }
+            }, 1000);
+        }
+
+        function submitExam() {
+            if (examSubmitted) return;
+
+            const unanswered = questions.length - Object.keys(answers).filter(k => {
+                const a = answers[k];
+                return a !== undefined && (Array.isArray(a) ? a.length > 0 : true);
+            }).length;
+
+            if (unanswered > 0 && timeRemaining > 0) {
+                if (!confirm(`You have ${unanswered} unanswered questions. Are you sure you want to submit?`)) {
+                    return;
+                }
+            }
+
+            examSubmitted = true;
+            clearInterval(timerInterval);
+            calculateResults();
+        }
+
+        function calculateResults() {
+            let correct = 0;
+            const domainScores = {};
+            const domainTotals = {};
+
+            questions.forEach((q, index) => {
+                if (!domainScores[q.domain]) {
+                    domainScores[q.domain] = 0;
+                    domainTotals[q.domain] = 0;
+                }
+                domainTotals[q.domain]++;
+
+                const userAnswer = answers[index];
+                let isCorrect = false;
+
+                if (q.type === 'multi') {
+                    const correctSet = new Set(q.correct);
+                    const userSet = new Set(userAnswer || []);
+                    isCorrect = correctSet.size === userSet.size &&
+                               [...correctSet].every(x => userSet.has(x));
+                } else {
+                    isCorrect = userAnswer === q.correct;
+                }
+
+                if (isCorrect) {
+                    correct++;
+                    domainScores[q.domain]++;
+                }
+            });
+
+            const percentage = Math.round((correct / questions.length) * 100);
+            const passed = percentage >= 70;
+
+            // Display results
+            document.getElementById('questionsContainer').style.display = 'none';
+            document.getElementById('resultsContainer').classList.add('active');
+
+            document.getElementById('scoreCircle').style.setProperty('--score-percent', `${percentage}%`);
+            document.getElementById('scoreValue').textContent = `${percentage}%`;
+            document.getElementById('scoreDetails').textContent = `${correct} out of ${questions.length} questions correct`;
+
+            const passStatus = document.getElementById('passStatus');
+            passStatus.textContent = passed ? 'PASSED' : 'NOT PASSED';
+            passStatus.className = `pass-status ${passed ? 'passed' : 'failed'}`;
+
+            // Domain breakdown
+            const breakdown = document.getElementById('domainBreakdown');
+            breakdown.innerHTML = '';
+            for (const domain in domainScores) {
+                const score = domainScores[domain];
+                const total = domainTotals[domain];
+                const pct = Math.round((score / total) * 100);
+                breakdown.innerHTML += `
+                    <div class="domain-card">
+                        <h4>${domain}</h4>
+                        <div class="domain-score">${pct}%</div>
+                        <div class="domain-detail">${score}/${total} correct</div>
+                    </div>
+                `;
+            }
+
+            // Question review
+            const review = document.getElementById('reviewQuestions');
+            review.innerHTML = '';
+            questions.forEach((q, index) => {
+                const userAnswer = answers[index];
+                let isCorrect = false;
+
+                if (q.type === 'multi') {
+                    const correctSet = new Set(q.correct);
+                    const userSet = new Set(userAnswer || []);
+                    isCorrect = correctSet.size === userSet.size &&
+                               [...correctSet].every(x => userSet.has(x));
+                } else {
+                    isCorrect = userAnswer === q.correct;
+                }
+
+                const labels = ['A', 'B', 'C', 'D'];
+                let userAnswerText = 'Not answered';
+                let correctAnswerText = '';
+
+                if (q.type === 'multi') {
+                    if (userAnswer && userAnswer.length > 0) {
+                        userAnswerText = userAnswer.map(i => labels[i]).join(', ');
+                    }
+                    correctAnswerText = q.correct.map(i => labels[i]).join(', ');
+                } else {
+                    if (userAnswer !== undefined) {
+                        userAnswerText = labels[userAnswer];
+                    }
+                    correctAnswerText = labels[q.correct];
+                }
+
+                review.innerHTML += `
+                    <div class="review-question ${isCorrect ? 'correct' : 'incorrect'}">
+                        <div class="review-question-header">
+                            <span><strong>Q${index + 1}</strong> (${q.domain})</span>
+                            <span class="review-status ${isCorrect ? 'correct' : 'incorrect'}">
+                                ${isCorrect ? 'Correct' : 'Incorrect'}
+                            </span>
+                        </div>
+                        <p>${q.question}</p>
+                        <p><strong>Your answer:</strong> ${userAnswerText}</p>
+                        <p><strong>Correct answer:</strong> ${correctAnswerText}</p>
+                        <div class="explanation">
+                            <strong>Explanation:</strong> ${q.explanation}
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function downloadReport() {
+            let correct = 0;
+            const domainScores = {};
+            const domainTotals = {};
+
+            questions.forEach((q, index) => {
+                if (!domainScores[q.domain]) {
+                    domainScores[q.domain] = 0;
+                    domainTotals[q.domain] = 0;
+                }
+                domainTotals[q.domain]++;
+
+                const userAnswer = answers[index];
+                let isCorrect = false;
+
+                if (q.type === 'multi') {
+                    const correctSet = new Set(q.correct);
+                    const userSet = new Set(userAnswer || []);
+                    isCorrect = correctSet.size === userSet.size &&
+                               [...correctSet].every(x => userSet.has(x));
+                } else {
+                    isCorrect = userAnswer === q.correct;
+                }
+
+                if (isCorrect) {
+                    correct++;
+                    domainScores[q.domain]++;
+                }
+            });
+
+            const percentage = Math.round((correct / questions.length) * 100);
+            const passed = percentage >= 70;
+
+            let report = `# CIS-DF Practice Exam Results\n\n`;
+            report += `**Date:** ${new Date().toLocaleString()}\n`;
+            report += `**Exam ID:** practice-test-20260127-180122\n\n`;
+            report += `## Overall Score\n\n`;
+            report += `- **Score:** ${percentage}% (${correct}/${questions.length})\n`;
+            report += `- **Status:** ${passed ? 'PASSED' : 'NOT PASSED'}\n`;
+            report += `- **Passing Score:** 70%\n\n`;
+            report += `## Domain Breakdown\n\n`;
+            report += `| Domain | Score | Correct/Total |\n`;
+            report += `|--------|-------|---------------|\n`;
+
+            for (const domain in domainScores) {
+                const score = domainScores[domain];
+                const total = domainTotals[domain];
+                const pct = Math.round((score / total) * 100);
+                report += `| ${domain} | ${pct}% | ${score}/${total} |\n`;
+            }
+
+            report += `\n## Areas for Improvement\n\n`;
+
+            const weakDomains = Object.entries(domainScores)
+                .filter(([domain, score]) => (score / domainTotals[domain]) < 0.7)
+                .map(([domain]) => domain);
+
+            if (weakDomains.length > 0) {
+                report += `Focus on these domains:\n`;
+                weakDomains.forEach(domain => {
+                    report += `- ${domain}\n`;
+                });
+            } else {
+                report += `All domains at or above passing level.\n`;
+            }
+
+            report += `\n## Question Review\n\n`;
+
+            const labels = ['A', 'B', 'C', 'D'];
+            questions.forEach((q, index) => {
+                const userAnswer = answers[index];
+                let isCorrect = false;
+
+                if (q.type === 'multi') {
+                    const correctSet = new Set(q.correct);
+                    const userSet = new Set(userAnswer || []);
+                    isCorrect = correctSet.size === userSet.size &&
+                               [...correctSet].every(x => userSet.has(x));
+                } else {
+                    isCorrect = userAnswer === q.correct;
+                }
+
+                let userAnswerText = 'Not answered';
+                let correctAnswerText = '';
+
+                if (q.type === 'multi') {
+                    if (userAnswer && userAnswer.length > 0) {
+                        userAnswerText = userAnswer.map(i => labels[i]).join(', ');
+                    }
+                    correctAnswerText = q.correct.map(i => labels[i]).join(', ');
+                } else {
+                    if (userAnswer !== undefined) {
+                        userAnswerText = labels[userAnswer];
+                    }
+                    correctAnswerText = labels[q.correct];
+                }
+
+                report += `### Q${index + 1} (${q.domain}) - ${isCorrect ? 'Correct' : 'Incorrect'}\n\n`;
+                report += `${q.question}\n\n`;
+                report += `- **Your Answer:** ${userAnswerText}\n`;
+                report += `- **Correct Answer:** ${correctAnswerText}\n`;
+                report += `- **Explanation:** ${q.explanation}\n\n`;
+            });
+
+            const blob = new Blob([report], { type: 'text/markdown' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `cis-df-exam-results-${new Date().toISOString().slice(0,10)}.md`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // Initialize exam when page loads
+        window.onload = initExam;
+    </script>
+</body>
+</html>
