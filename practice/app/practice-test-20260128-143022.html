@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CIS-DF Practice Exam - 20260128-143022</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; color: #333; line-height: 1.6; }
+        .container { display: flex; min-height: 100vh; }
+        .sidebar { width: 280px; background: #1a1a2e; color: white; padding: 20px; position: fixed; height: 100vh; overflow-y: auto; }
+        .sidebar h2 { color: #00d4aa; margin-bottom: 10px; font-size: 1.1rem; }
+        .timer { background: #16213e; padding: 15px; border-radius: 8px; text-align: center; margin-bottom: 20px; }
+        .timer-display { font-size: 2rem; font-weight: bold; color: #00d4aa; }
+        .timer-warning { color: #ff6b6b !important; }
+        .progress-info { background: #16213e; padding: 15px; border-radius: 8px; margin-bottom: 20px; }
+        .progress-bar { height: 8px; background: #333; border-radius: 4px; overflow: hidden; margin-top: 10px; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #00d4aa, #00a896); transition: width 0.3s; }
+        .nav-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 20px; }
+        .nav-btn { width: 100%; aspect-ratio: 1; border: none; border-radius: 4px; cursor: pointer; font-size: 0.75rem; font-weight: 600; background: #16213e; color: #888; transition: all 0.2s; }
+        .nav-btn:hover { background: #00d4aa; color: #1a1a2e; }
+        .nav-btn.current { background: #00d4aa; color: #1a1a2e; }
+        .nav-btn.answered { background: #2d5a27; color: white; }
+        .nav-btn.flagged { background: #ff6b6b; color: white; }
+        .legend { font-size: 0.8rem; margin-top: 15px; }
+        .legend-item { display: flex; align-items: center; margin: 5px 0; }
+        .legend-box { width: 16px; height: 16px; border-radius: 3px; margin-right: 8px; }
+        .main-content { flex: 1; margin-left: 280px; padding: 30px; max-width: 900px; }
+        .question-card { background: white; border-radius: 12px; padding: 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); display: none; }
+        .question-card.active { display: block; }
+        .question-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid #eee; }
+        .question-number { font-size: 1.2rem; font-weight: 600; color: #1a1a2e; }
+        .domain-badge { padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+        .domain-configuration { background: #e3f2fd; color: #1565c0; }
+        .domain-ingest { background: #fff3e0; color: #e65100; }
+        .domain-govern { background: #e8f5e9; color: #2e7d32; }
+        .domain-insight { background: #f3e5f5; color: #7b1fa2; }
+        .domain-csdm { background: #fce4ec; color: #c2185b; }
+        .question-text { font-size: 1.1rem; margin-bottom: 25px; color: #333; }
+        .options { display: flex; flex-direction: column; gap: 12px; }
+        .option { display: flex; align-items: flex-start; padding: 15px; border: 2px solid #e0e0e0; border-radius: 8px; cursor: pointer; transition: all 0.2s; }
+        .option:hover { border-color: #00d4aa; background: #f8fffe; }
+        .option.selected { border-color: #00d4aa; background: #e8f8f5; }
+        .option input { margin-right: 12px; margin-top: 3px; accent-color: #00d4aa; }
+        .option-label { font-weight: 600; margin-right: 8px; color: #1a1a2e; }
+        .multi-select-note { background: #fff3cd; padding: 10px 15px; border-radius: 6px; margin-bottom: 15px; font-size: 0.9rem; color: #856404; }
+        .question-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 30px; padding-top: 20px; border-top: 2px solid #eee; }
+        .flag-btn { display: flex; align-items: center; gap: 8px; padding: 10px 20px; border: 2px solid #ff6b6b; background: white; color: #ff6b6b; border-radius: 6px; cursor: pointer; font-weight: 600; transition: all 0.2s; }
+        .flag-btn:hover, .flag-btn.flagged { background: #ff6b6b; color: white; }
+        .nav-buttons { display: flex; gap: 10px; }
+        .nav-button { padding: 12px 24px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; transition: all 0.2s; }
+        .nav-button.prev { background: #e0e0e0; color: #333; }
+        .nav-button.next { background: #00d4aa; color: white; }
+        .nav-button.submit { background: #1a1a2e; color: white; }
+        .nav-button:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+        .nav-button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .results-page { display: none; background: white; border-radius: 12px; padding: 40px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .results-page.active { display: block; }
+        .results-header { text-align: center; margin-bottom: 40px; }
+        .results-header h1 { font-size: 2rem; color: #1a1a2e; margin-bottom: 10px; }
+        .score-circle { width: 180px; height: 180px; border-radius: 50%; margin: 30px auto; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 3rem; font-weight: bold; }
+        .score-pass { background: linear-gradient(135deg, #00d4aa, #00a896); color: white; }
+        .score-fail { background: linear-gradient(135deg, #ff6b6b, #ee5a5a); color: white; }
+        .score-label { font-size: 1rem; font-weight: normal; }
+        .domain-breakdown { margin: 30px 0; }
+        .domain-breakdown h3 { margin-bottom: 20px; color: #1a1a2e; }
+        .domain-row { display: flex; align-items: center; padding: 15px; border-bottom: 1px solid #eee; }
+        .domain-name { width: 150px; font-weight: 600; }
+        .domain-bar-container { flex: 1; height: 24px; background: #eee; border-radius: 12px; overflow: hidden; margin: 0 20px; }
+        .domain-bar { height: 100%; border-radius: 12px; transition: width 0.5s; }
+        .domain-score { width: 80px; text-align: right; font-weight: 600; }
+        .results-actions { display: flex; justify-content: center; gap: 20px; margin-top: 40px; }
+        .results-btn { padding: 15px 30px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 1rem; transition: all 0.2s; }
+        .results-btn.primary { background: #00d4aa; color: white; }
+        .results-btn.secondary { background: #1a1a2e; color: white; }
+        .results-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+        .review-section { margin-top: 40px; padding-top: 30px; border-top: 2px solid #eee; }
+        .review-question { background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 15px; border-left: 4px solid #ccc; }
+        .review-question.correct { border-left-color: #00d4aa; }
+        .review-question.incorrect { border-left-color: #ff6b6b; }
+        .review-q-header { display: flex; justify-content: space-between; margin-bottom: 10px; }
+        .review-status { font-weight: 600; padding: 3px 10px; border-radius: 4px; font-size: 0.85rem; }
+        .review-status.correct { background: #e8f8f5; color: #00a896; }
+        .review-status.incorrect { background: #ffeaea; color: #ff6b6b; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 1000; }
+        .modal.active { display: flex; }
+        .modal-content { background: white; padding: 30px; border-radius: 12px; max-width: 500px; text-align: center; }
+        .modal-content h2 { margin-bottom: 20px; color: #1a1a2e; }
+        .modal-content p { margin-bottom: 20px; color: #666; }
+        .modal-buttons { display: flex; gap: 15px; justify-content: center; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <aside class="sidebar">
+            <h2>CIS-DF Practice Exam</h2>
+            <div class="timer">
+                <div>Time Remaining</div>
+                <div class="timer-display" id="timer">90:00</div>
+            </div>
+            <div class="progress-info">
+                <div>Progress: <span id="answered-count">0</span>/75 answered</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+                </div>
+            </div>
+            <h2>Question Navigator</h2>
+            <div class="nav-grid" id="nav-grid"></div>
+            <div class="legend">
+                <div class="legend-item"><div class="legend-box" style="background: #16213e;"></div><span>Not answered</span></div>
+                <div class="legend-item"><div class="legend-box" style="background: #2d5a27;"></div><span>Answered</span></div>
+                <div class="legend-item"><div class="legend-box" style="background: #ff6b6b;"></div><span>Flagged</span></div>
+                <div class="legend-item"><div class="legend-box" style="background: #00d4aa;"></div><span>Current</span></div>
+            </div>
+        </aside>
+        <main class="main-content">
+            <div id="questions-container"></div>
+            <div class="results-page" id="results-page">
+                <div class="results-header">
+                    <h1>Exam Complete</h1>
+                    <p>ServiceNow CIS-DF Practice Exam Results</p>
+                    <div class="score-circle" id="score-circle">
+                        <span id="score-percent">0%</span>
+                        <span class="score-label">Score</span>
+                    </div>
+                    <p id="pass-fail-message"></p>
+                </div>
+                <div class="domain-breakdown">
+                    <h3>Performance by Domain</h3>
+                    <div id="domain-results"></div>
+                </div>
+                <div class="results-actions">
+                    <button class="results-btn secondary" onclick="downloadReport()">Download Report</button>
+                    <button class="results-btn primary" onclick="reviewAnswers()">Review Answers</button>
+                </div>
+                <div class="review-section" id="review-section" style="display: none;">
+                    <h3>Answer Review</h3>
+                    <div id="review-content"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+    <div class="modal" id="submit-modal">
+        <div class="modal-content">
+            <h2>Submit Exam?</h2>
+            <p id="submit-message">Are you sure you want to submit?</p>
+            <div class="modal-buttons">
+                <button class="results-btn secondary" onclick="closeModal()">Cancel</button>
+                <button class="results-btn primary" onclick="submitExam()">Submit</button>
+            </div>
+        </div>
+    </div>
+    <div class="modal" id="time-up-modal">
+        <div class="modal-content">
+            <h2>Time's Up!</h2>
+            <p>Your exam has been automatically submitted.</p>
+            <div class="modal-buttons">
+                <button class="results-btn primary" onclick="closeTimeModal()">View Results</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+const questions = [
+// CONFIGURATION (11)
+{id:1,domain:"Configuration",type:"single",question:"In CI Class Manager, what is the PRIMARY function of 'Health Inclusion Rules'?",options:["To exclude specific CIs from CMDB entirely","To define which CIs are included in CMDB Health calculations","To set mandatory fields for all classes","To configure Discovery schedules"],correct:[1],explanation:"Health Inclusion Rules in CI Class Manager define which CIs should be included when calculating CMDB Health metrics."},
+{id:2,domain:"Configuration",type:"single",question:"When configuring dependent relationship rules for hosting and containment, where is this done?",options:["Discovery Patterns","CI Class Manager under Dependencies section","Service Mapping","Import Set Transform Maps"],correct:[1],explanation:"Dependent relationship rules for hosting and containment are configured in CI Class Manager under the Dependencies section."},
+{id:3,domain:"Configuration",type:"multi",question:"Which TWO settings can be configured for a CI class in CI Class Manager? (Choose two)",options:["Suggested relationships for the class","Entry point types for Service Mapping","Data refresh rules for reconciliation","Discovery probe configuration"],correct:[0,2],explanation:"CI Class Manager allows configuring suggested relationships and data refresh rules for reconciliation among other settings."},
+{id:4,domain:"Configuration",type:"single",question:"What is the purpose of 'Identification Inclusion Rules' in CI Class Manager?",options:["To specify which data sources can create CIs","To define criteria for CIs to be processed by IRE identification","To set password policies","To configure audit schedules"],correct:[1],explanation:"Identification Inclusion Rules define the criteria that CIs must meet to be processed by IRE identification rules."},
+{id:5,domain:"Configuration",type:"single",question:"Which statement about IRE data refresh rules is TRUE?",options:["They control how often Discovery runs","They determine when attribute values should be updated from specific sources","They manage user session timeouts","They configure backup schedules"],correct:[1],explanation:"Data refresh rules in IRE determine when and how attribute values should be updated based on data source settings."},
+{id:6,domain:"Configuration",type:"single",question:"What happens when you update the Principal Class filter list in CI Class Manager?",options:["All CIs are deleted","The classes available in the Principal Class filter on dashboards are updated","Discovery is restarted","IRE rules are reset"],correct:[1],explanation:"Updating the Principal Class filter list changes which classes appear in the Principal Class filter on various dashboards."},
+{id:7,domain:"Configuration",type:"single",question:"Which component allows you to create a certification filter for CMDB Health?",options:["Discovery Schedule","Service Mapping","CI Class Manager","Import Set Configuration"],correct:[2],explanation:"CI Class Manager provides the ability to create certification filters used in CMDB Health compliance audits."},
+{id:8,domain:"Configuration",type:"single",question:"What is the result of setting a CI field to 'mandatory' in CI Class Manager?",options:["The field is hidden from users","CIs missing this field value fail the Completeness - Required metric","The field is auto-populated","Discovery skips this field"],correct:[1],explanation:"Setting a field as mandatory means CIs without this field populated will fail the Completeness - Required health metric."},
+{id:9,domain:"Configuration",type:"multi",question:"Which TWO types of rules can be configured under IRE in CI Class Manager? (Choose two)",options:["CI identification rules","CI reconciliation rules","User authentication rules","Email notification rules"],correct:[0,1],explanation:"CI Class Manager allows configuring both CI identification rules and CI reconciliation rules under the IRE section."},
+{id:10,domain:"Configuration",type:"single",question:"What does CI Class Manager's 'Delete CIs' function allow administrators to do?",options:["Permanently remove all CIs from CMDB","Delete CIs of a specific class in a controlled manner","Remove CI Class Manager entirely","Clear audit logs"],correct:[1],explanation:"The Delete CIs function in CI Class Manager allows administrators to delete CIs of a specific class in a controlled, managed way."},
+{id:11,domain:"Configuration",type:"single",question:"When creating a new CMDB class that extends an existing class, what IRE behavior applies?",options:["No rules apply until explicitly created","The new class inherits identification and reconciliation rules from its parent","All IRE processing is blocked","Manual approval is required for each CI"],correct:[1],explanation:"New classes inherit identification and reconciliation rules from their parent class in the hierarchy."},
+// INGEST (14)
+{id:12,domain:"Ingest",type:"single",question:"Which Service Graph Connector category includes Jamf and VMware Workspace ONE UEM?",options:["Public cloud providers","Endpoint or IT asset management applications","Monitoring and observability applications","Security solutions"],correct:[1],explanation:"Jamf and VMware Workspace ONE UEM are in the Endpoint or IT asset management applications category."},
+{id:13,domain:"Ingest",type:"single",question:"What is SGC Central used for?",options:["Managing all Service Graph Connectors from a single location","Centralizing authentication","Creating custom connectors","Monitoring network traffic"],correct:[0],explanation:"SGC Central provides a central location to manage and monitor all Service Graph Connectors."},
+{id:14,domain:"Ingest",type:"multi",question:"Which TWO connectors are in the Public cloud providers category? (Choose two)",options:["Service Graph Connector for AWS","Service Graph Connector for Wiz","Service Graph Connector for Splunk","Service Graph Connector for Jamf"],correct:[0,1],explanation:"AWS and Wiz connectors are both in the Public cloud providers category."},
+{id:15,domain:"Ingest",type:"single",question:"What does the Service Graph Connector for OpenTelemetry provide?",options:["Email integration","Observability data ingestion using open standards","Database backup","User authentication"],correct:[1],explanation:"The OpenTelemetry connector ingests observability data using the open-source OpenTelemetry standards."},
+{id:16,domain:"Ingest",type:"single",question:"Which connector should be used for ingesting data from on-premises Microsoft endpoint management?",options:["Service Graph Connector for Microsoft Intune","Service Graph Connector for Microsoft SCCM","Service Graph Connector for Azure","Service Graph Connector for Active Directory"],correct:[1],explanation:"SCCM connector is for on-premises Microsoft endpoint management, while Intune is cloud-based."},
+{id:17,domain:"Ingest",type:"single",question:"What category does the Service Graph Connector for SentinelOne belong to?",options:["Public cloud providers","Monitoring and observability","Security solutions","Endpoint management"],correct:[2],explanation:"SentinelOne is a security solution, so its connector belongs to the Security solutions category."},
+{id:18,domain:"Ingest",type:"single",question:"Which connector supports domain separation features?",options:["None - domain separation is not supported","All Service Graph Connectors support domain separation","Only cloud provider connectors","Only security connectors"],correct:[1],explanation:"Service Graph Connectors support domain separation when properly configured."},
+{id:19,domain:"Ingest",type:"single",question:"What is the Service Graph Connector Support Tools used for?",options:["Creating new connectors","Troubleshooting and diagnosing connector issues","Managing licenses","User training"],correct:[1],explanation:"Service Graph Connector Support Tools help troubleshoot and diagnose issues with connectors."},
+{id:20,domain:"Ingest",type:"multi",question:"Which TWO are Monitoring and observability connectors? (Choose two)",options:["Service Graph Connector for New Relic","Service Graph Connector for SolarWinds","Service Graph Connector for Rapid7","Service Graph Connector for Netskope"],correct:[0,1],explanation:"New Relic and SolarWinds are monitoring and observability applications."},
+{id:21,domain:"Ingest",type:"single",question:"What data does the Service Graph Connector for Infoblox primarily provide?",options:["Security vulnerabilities","Network infrastructure and DNS data","Application performance","Cloud resources"],correct:[1],explanation:"Infoblox connector provides network infrastructure and DNS/DHCP/IPAM data."},
+{id:22,domain:"Ingest",type:"single",question:"Which connector is specifically designed for Google's mobile device management?",options:["Service Graph Connector for GCP","Service Graph Connector for Google Console","Service Graph Connector for Android","Service Graph Connector for Workspace"],correct:[1],explanation:"Service Graph Connector for Google Console handles Google's endpoint/device management."},
+{id:23,domain:"Ingest",type:"single",question:"What type of data does the Service Graph Connector for Claroty CTD ingest?",options:["Cloud infrastructure","Operational Technology (OT) data","Email security","User identity"],correct:[2],explanation:"Claroty CTD connector ingests Operational Technology (OT) and industrial control system data."},
+{id:24,domain:"Ingest",type:"single",question:"Which Service Graph Connector API provides programmatic access to connector information?",options:["REST API for SGC","Service Graph Connector API","Integration Hub ETL API","CMDB Transform API"],correct:[1],explanation:"The Service Graph Connector API provides programmatic access to connector configuration and status."},
+{id:25,domain:"Ingest",type:"single",question:"What is the relationship between IntegrationHub ETL and Service Graph Connectors?",options:["They are completely separate products","IntegrationHub ETL can be used to build custom data flows that complement SGCs","SGCs replace IntegrationHub entirely","IntegrationHub is deprecated"],correct:[1],explanation:"IntegrationHub ETL complements Service Graph Connectors by enabling custom data transformation flows."},
+// GOVERN (26)
+{id:26,domain:"Govern",type:"single",question:"Which plugin provides the CSDM and CMDB Data Foundations dashboards?",options:["com.snc.discovery","com.snc.cmdb.getwell","com.snc.service_mapping","com.snc.cmdb.health"],correct:[1],explanation:"The com.snc.cmdb.getwell plugin provides the CSDM and CMDB Data Foundations dashboards."},
+{id:27,domain:"Govern",type:"single",question:"What are the four tabs on the CMDB Data Foundations dashboard?",options:["Discovery, Mapping, Health, Reports","Best Practices, Customizations, Data Management Practices, ITSM Processes","Classes, Relationships, Attributes, Rules","Import, Export, Transform, Validate"],correct:[1],explanation:"The CMDB Data Foundations dashboard has Best Practices, Customizations, Data Management Practices, and ITSM Processes tabs."},
+{id:28,domain:"Govern",type:"single",question:"What does the 'Active CIs Updated in Last 90 days' metric measure?",options:["CIs created in the last 90 days","Percentage of Hardware or VM Instance CIs updated vs not updated in 90 days","Discovery runs in 90 days","User logins in 90 days"],correct:[1],explanation:"This metric measures the percentage of active Hardware or VM Instance CIs updated in the past 90 days vs stale ones."},
+{id:29,domain:"Govern",type:"single",question:"What is the purpose of the 'Handled Duplicate CIs' metric?",options:["Count all duplicate CIs","Measure duplicate CIs that have been remediated vs unhandled","Delete duplicates automatically","Prevent future duplicates"],correct:[1],explanation:"This metric measures the percentage of duplicate CIs that have been remediated versus those still unhandled."},
+{id:30,domain:"Govern",type:"single",question:"Which scheduled job calculates non-compliant CIs for Performance Analytics widgets?",options:["CMDB Health Dashboard jobs","CMDB Data Foundations PA Metric Collection","Discovery Scheduler","Service Mapping Scheduler"],correct:[1],explanation:"CMDB Data Foundations PA Metric Collection calculates non-compliant CIs and populates PA widgets."},
+{id:31,domain:"Govern",type:"single",question:"What does the 'CIs with Names' metric evaluate?",options:["CIs with unique names","Percentage of Hardware, VM, or Application CIs with vs without a name","Name format compliance","Naming convention adherence"],correct:[1],explanation:"CIs with Names metric measures CIs with a name populated versus those with empty name fields."},
+{id:32,domain:"Govern",type:"single",question:"What is the 'Aggregate limit' setting used for in Data Foundations metrics?",options:["Total API calls allowed","Maximum number of non-compliant CIs reported before counting stops","Database storage limit","User session limit"],correct:[1],explanation:"Aggregate limit sets the maximum number of non-compliant CIs reported before the metric stops counting and sets score to 0."},
+{id:33,domain:"Govern",type:"single",question:"Which metric checks if change requests reference a CI?",options:["CIs with Relationships","Changes Referencing a CI","Incidents Referencing a CI","Services with Owners"],correct:[1],explanation:"Changes Referencing a CI measures the percentage of change requests with a CI reference."},
+{id:34,domain:"Govern",type:"multi",question:"Which TWO metrics are under the ITSM Processes tab? (Choose two)",options:["Incidents Referencing a CI","Changes Relating to both a Service and a CI","Hardware CIs with Serial Numbers","Custom CMDB Tables Using Standard Naming"],correct:[0,1],explanation:"ITSM Processes tab contains metrics about incidents and changes referencing CIs and services."},
+{id:35,domain:"Govern",type:"single",question:"What does 'Base System CMDB Relationship Types Usage' metric check?",options:["Number of relationship types","Percentage of base system vs custom relationship types","Relationship performance","Relationship age"],correct:[1],explanation:"This metric checks the ratio of base system relationship types versus custom ones created by users."},
+{id:36,domain:"Govern",type:"single",question:"What triggers automatic deactivation of a Data Foundations metric?",options:["Low score","Exceeding Fail count threshold of consecutive Runtime threshold failures","Admin request","Scheduled maintenance"],correct:[1],explanation:"Metrics are auto-deactivated when consecutive runs exceed the Fail count threshold of Runtime threshold failures."},
+{id:37,domain:"Govern",type:"single",question:"What does the 'Custom CMDB Attributes at the Right Level' metric measure?",options:["Attribute data types","Percentage of custom attributes that should be at a higher hierarchy level","Attribute naming conventions","Attribute security"],correct:[1],explanation:"This metric identifies custom attributes added multiple times at lower levels instead of once at a higher, more efficient level."},
+{id:38,domain:"Govern",type:"single",question:"Which metric is under the Customizations tab of CMDB Data Foundations?",options:["CIs Processed via IRE","Use of Custom Attributes","Servers with Location","Incidents Referencing a CI"],correct:[1],explanation:"Use of Custom Attributes is under the Customizations tab, measuring custom attribute usage on CMDB tables."},
+{id:39,domain:"Govern",type:"single",question:"What is the default Runtime threshold (in seconds) for the 'Hardware CIs with Serial Numbers' metric?",options:["1,800","3,600","7,200","72,000"],correct:[1],explanation:"The default Runtime threshold for Hardware CIs with Serial Numbers metric is 3,600 seconds."},
+{id:40,domain:"Govern",type:"single",question:"What does the 'Unique Locations' metric measure?",options:["Geographic coverage","Percentage of unique vs duplicate location records","Location accuracy","Location types"],correct:[1],explanation:"Unique Locations measures the percentage of unique location names versus duplicate location records."},
+{id:41,domain:"Govern",type:"single",question:"Which job processes batch files for the 'CIs Processed via IRE' metric?",options:["CMDB Get Well Metric Collection","CMDB Get Well CIs Processed Via IRE Metric Batch Collection","CMDB Health Dashboard jobs","IRE Processing Scheduler"],correct:[1],explanation:"CMDB Get Well CIs Processed Via IRE Metric Batch Collection processes 1,000-CI batch files in 10-minute intervals."},
+{id:42,domain:"Govern",type:"single",question:"What is the 'Installed Server CI Naming Reflecting Hostname' metric checking?",options:["Server naming conventions","Whether server CI names match hostname up to the first period","DNS configuration","IP address mapping"],correct:[1],explanation:"This metric checks if Server CI names reflect the hostname up to the first period (e.g., 'abc' matches 'abc.1.2.3')."},
+{id:43,domain:"Govern",type:"single",question:"What additional role is required to view PA data for the 'CIs Processed via IRE' metric?",options:["itil","admin or discovery_admin","sn_cmdb_user","sn_cmdb_admin"],correct:[1],explanation:"Viewing PA data for CIs Processed via IRE requires admin or discovery_admin role."},
+{id:44,domain:"Govern",type:"single",question:"What does the 'Managed CIs with Model Entries' metric evaluate?",options:["CI class hierarchy","Percentage of Hardware CIs with model_id populated","Model naming standards","Model relationships"],correct:[1],explanation:"This metric measures the percentage of Hardware CIs that have the model_id field populated."},
+{id:45,domain:"Govern",type:"single",question:"Under which tab is the 'Create Asset Business Rule is Enabled' metric found?",options:["Customizations","Best Practices","Data Management Practices","ITSM Processes"],correct:[1],explanation:"Create Asset Business Rule is Enabled is under the Best Practices tab."},
+{id:46,domain:"Govern",type:"single",question:"What is the lower threshold for 'Hardware CIs with Serial Numbers' below which the result shows 0?",options:["50%","60%","70%","80%"],correct:[2],explanation:"If compliant CIs percentage is less than 70%, the metric result is set to 0."},
+{id:47,domain:"Govern",type:"single",question:"What relationship health metric measures relationships with identical parent, child, type, and port?",options:["Orphan relationships","Stale relationships","Duplicate relationships","Invalid relationships"],correct:[2],explanation:"Duplicate relationships have identical parent CI, child CI, relationship type, and port."},
+{id:48,domain:"Govern",type:"single",question:"Which KPI includes the 'Required' and 'Recommended' metrics?",options:["Correctness","Compliance","Completeness","Relationships"],correct:[2],explanation:"Completeness KPI includes Required and Recommended metrics for field population."},
+{id:49,domain:"Govern",type:"multi",question:"Which TWO dashboard views are available in CMDB Health Dashboard? (Choose two)",options:["Class View","Service View","Discovery View","Transform View"],correct:[0,1],explanation:"CMDB Health Dashboard has Class View, Service View, and Health Group View."},
+{id:50,domain:"Govern",type:"single",question:"What makes a CI fail the CMDB Health audit test?",options:["Missing any field","Not being in compliance with all audits for that CI","Being created manually","Having relationships"],correct:[1],explanation:"A CI must be in compliance with ALL audits for that CI to pass the audit test."},
+{id:51,domain:"Govern",type:"single",question:"When Discovery marks VMware vCenter CIs as stale, what is the Source shown in Health Results?",options:["Discovery","CMDB Health","Cloud Discovery","Service Mapping"],correct:[2],explanation:"CIs marked stale by Discovery show 'Cloud Discovery' as the Source in Health Results."},
+// INSIGHT (15)
+{id:52,domain:"Insight",type:"single",question:"How can you access the CSDM Data Foundations dashboard from CMDB Workspace?",options:["Workspaces > CMDB Workspace > Management > CSDM Data Foundations Dashboard","All > Configuration > CSDM","All > Reports > CSDM","Workspaces > Service Portal"],correct:[0],explanation:"Navigate to CMDB Workspace, select Management, then CSDM Data Foundations Dashboard in the Optimize section."},
+{id:53,domain:"Insight",type:"single",question:"What do the tabs on CSDM Data Foundations dashboard represent?",options:["CMDB classes","CSDM implementation maturity stages (Foundation, Crawl, Walk, Run, Fly)","User roles","Data sources"],correct:[1],explanation:"CSDM Data Foundations dashboard tabs represent CSDM maturity stages: Foundation, Crawl, Walk, Run, and Fly."},
+{id:54,domain:"Insight",type:"single",question:"What is displayed in the Foundation stage tab of CSDM Data Foundations dashboard?",options:["Advanced metrics","Base data that must be populated before using ServiceNow products","User preferences","Discovery schedules"],correct:[1],explanation:"Foundation tab contains base data that is referenced from/to other CSDM domains and must be populated first."},
+{id:55,domain:"Insight",type:"single",question:"What does the Crawl stage focus on in CSDM Data Foundations?",options:["Network infrastructure","Base-system CMDB tables associated with IT Service Management (ITSM)","Application services","Business services"],correct:[1],explanation:"The Crawl stage focuses on base-system CMDB tables associated with ITSM."},
+{id:56,domain:"Insight",type:"single",question:"In the Walk stage of CSDM, what is primarily identified and populated?",options:["User accounts","Network infrastructure CIs and applications supported by technical teams","Business processes","Financial data"],correct:[1],explanation:"Walk stage identifies and populates network infrastructure CIs and applications that technical teams support."},
+{id:57,domain:"Insight",type:"single",question:"What relationship is established in the Run stage of CSDM implementation?",options:["User to device","Technology to the business that sells/consumes it","Network to storage","Application to database"],correct:[1],explanation:"Run stage sets up the relationship between technology and the business that sells and/or consumes it."},
+{id:58,domain:"Insight",type:"single",question:"What does the Fly stage represent in CSDM implementation?",options:["Initial setup","Completion of most or all CSDM framework implementation","Testing phase","Pilot deployment"],correct:[1],explanation:"The Fly stage represents completion of all or most of the CSDM framework implementation process."},
+{id:59,domain:"Insight",type:"single",question:"Which icon allows toggling between CSDM and CMDB Data Foundations dashboards?",options:["Settings icon","Change dashboard icon","Refresh icon","Filter icon"],correct:[1],explanation:"The change dashboard icon on the title bar allows toggling between the two dashboards."},
+{id:60,domain:"Insight",type:"multi",question:"Which TWO methods can access the CMDB Data Foundations dashboard? (Choose two)",options:["Navigate to All > Configuration > CMDB Data Foundations Dashboard","Through CMDB Workspace Management tools","Through Service Portal","Through Discovery Schedule"],correct:[0,1],explanation:"You can access via All > Configuration or through CMDB Workspace > Management > CMDB Data Foundations Dashboard."},
+{id:61,domain:"Insight",type:"single",question:"What is the purpose of remediation playbook URLs in Data Foundations metrics?",options:["Training videos","Links to Now Support knowledge articles with context and remediation guidelines","API documentation","User manuals"],correct:[1],explanation:"Playbook URLs link to Now Support articles providing context, guidelines, and details to bring CIs into compliance."},
+{id:62,domain:"Insight",type:"single",question:"What does clicking a tile on the Data Foundations dashboard typically show?",options:["Delete options","Performance Analytics widgets with further details about non-compliant CIs","Discovery logs","User permissions"],correct:[1],explanation:"Clicking tiles drills down to Performance Analytics widgets showing details about non-compliant CIs."},
+{id:63,domain:"Insight",type:"single",question:"What information does the 'Priority' column show in metric list views?",options:["User-assigned importance","Calculation of metric weight and severity of percentage score","Alphabetical order","Creation date"],correct:[1],explanation:"Priority is calculated from metric weight and severity of percentage score, ranging from 1-Critical to 5-Low."},
+{id:64,domain:"Insight",type:"single",question:"What should you select on Analytics Hub to see a list of non-compliant CIs?",options:["Export button","Real-time option then Show Records","Print button","Filter menu"],correct:[1],explanation:"Select the Real-time option and then click Show Records to see a list view of non-compliant CIs."},
+{id:65,domain:"Insight",type:"single",question:"How can you deactivate a CMDB Data Foundations metric that isn't needed?",options:["Delete the metric record","Set the metric's Active column to false in sn_getwell_metric table","Restart the instance","Contact ServiceNow support"],correct:[1],explanation:"Navigate to the CMDB/CSDM Get Well Metrics table and set the Active column to false for the metric."},
+{id:66,domain:"Insight",type:"single",question:"What happens to dashboard tiles when their associated metric is deactivated?",options:["They show error messages","They stop collecting data and aren't refreshed","They are automatically deleted","They show historical data only"],correct:[1],explanation:"Tiles associated with inactive metrics stop collecting data and aren't refreshed."},
+// CSDM (9)
+{id:67,domain:"CSDM",type:"single",question:"In CSDM, what does the Foundation domain contain?",options:["Only user accounts","Base data referenced from or to objects in other CSDM domains","Only network devices","Only applications"],correct:[1],explanation:"Foundation domain contains base data that is referenced from or to objects in other CSDM domains."},
+{id:68,domain:"CSDM",type:"single",question:"What is the relationship between Business Service Offerings and Service Instances in CSDM?",options:["They are unrelated","Business Service Offerings should have relationships to Service Instances","They are the same thing","Service Instances contain Business Service Offerings"],correct:[1],explanation:"Business Service Offerings should have the required relationships to Service Instances for complete service information."},
+{id:69,domain:"CSDM",type:"multi",question:"Which TWO metrics track Application Service to Business Application relationships? (Choose two)",options:["App services missing business app relationship","Business apps missing app service relationship","App services where relationship is not Consumed by","Services with Owners"],correct:[0,1],explanation:"The dashboard tracks app services missing business app relationships and vice versa."},
+{id:70,domain:"CSDM",type:"single",question:"What benefit does Service Owners gain from CSDM relationship data?",options:["Reduced licensing costs","Complete information on the impact of applications that are down","Faster Discovery","Automated backups"],correct:[1],explanation:"Service owners get complete information on application impact, helping customer service agents understand service disruptions."},
+{id:71,domain:"CSDM",type:"single",question:"What does CSDM stand for?",options:["Configuration Management Data Standard","Common Service Data Model","Central Service Database Management","Compliance Service Data Management"],correct:[1],explanation:"CSDM stands for Common Service Data Model."},
+{id:72,domain:"CSDM",type:"single",question:"How are CSDM metrics' data collection performance managed?",options:["By increasing server resources","Through scheduled jobs that can be limited or deactivated","By reducing CMDB size","Through manual data entry"],correct:[1],explanation:"Scheduled jobs collect CSDM metrics data and can be limited or deactivated for performance management."},
+{id:73,domain:"CSDM",type:"single",question:"Which CSDM metric tracks app services where the relationship to business apps is not 'Consumed by'?",options:["App services missing business app relationship","App services incorrect relationship type","Application Service Relationship Compliance","Service Relationship Audit"],correct:[1],explanation:"This metric specifically checks that app services use the correct 'Consumed by' relationship type to business apps."},
+{id:74,domain:"CSDM",type:"single",question:"What is the purpose of the CSDM maturity stages?",options:["To rank organizations","To guide organizations through progressive CSDM implementation","To determine licensing","To assign user roles"],correct:[1],explanation:"CSDM maturity stages guide organizations through progressive implementation from Foundation to Fly."},
+{id:75,domain:"CSDM",type:"single",question:"Do CSDM and CMDB Data Foundations Dashboards support domain separation?",options:["Yes, fully supported","No, they don't support domain separation","Only CMDB supports it","Only CSDM supports it"],correct:[1],explanation:"CSDM and CMDB Data Foundations Dashboards don't support domain separation."}
+];
+
+let currentQuestion = 0;
+let answers = {};
+let flagged = new Set();
+let timeRemaining = 90 * 60;
+let timerInterval;
+let examSubmitted = false;
+
+function init() {
+    renderQuestions();
+    renderNavGrid();
+    startTimer();
+    showQuestion(0);
+}
+
+function renderQuestions() {
+    const container = document.getElementById('questions-container');
+    questions.forEach((q, index) => {
+        const isMulti = q.type === 'multi';
+        const inputType = isMulti ? 'checkbox' : 'radio';
+        const card = document.createElement('div');
+        card.className = 'question-card';
+        card.id = `question-${index}`;
+        card.innerHTML = `
+            <div class="question-header">
+                <span class="question-number">Question ${index + 1} of 75</span>
+                <span class="domain-badge domain-${q.domain.toLowerCase()}">${q.domain}</span>
+            </div>
+            ${isMulti ? '<div class="multi-select-note">Select all that apply</div>' : ''}
+            <div class="question-text">${q.question}</div>
+            <div class="options">
+                ${q.options.map((opt, i) => `
+                    <label class="option" data-index="${i}">
+                        <input type="${inputType}" name="q${index}" value="${i}">
+                        <span class="option-label">${String.fromCharCode(65 + i)}.</span>
+                        <span>${opt}</span>
+                    </label>
+                `).join('')}
+            </div>
+            <div class="question-actions">
+                <button class="flag-btn" onclick="toggleFlag(${index})"><span>&#9873;</span> Flag</button>
+                <div class="nav-buttons">
+                    <button class="nav-button prev" onclick="prevQuestion()" ${index === 0 ? 'disabled' : ''}>Previous</button>
+                    ${index === questions.length - 1 ? '<button class="nav-button submit" onclick="showSubmitModal()">Submit</button>' : '<button class="nav-button next" onclick="nextQuestion()">Next</button>'}
+                </div>
+            </div>
+        `;
+        container.appendChild(card);
+        card.querySelectorAll('.option').forEach(opt => {
+            opt.addEventListener('click', function() {
+                const input = this.querySelector('input');
+                if (inputType === 'radio') {
+                    card.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+                    this.classList.add('selected');
+                    input.checked = true;
+                } else {
+                    input.checked = !input.checked;
+                    this.classList.toggle('selected', input.checked);
+                }
+                saveAnswer(index);
+            });
+        });
+    });
+}
+
+function renderNavGrid() {
+    const grid = document.getElementById('nav-grid');
+    for (let i = 0; i < questions.length; i++) {
+        const btn = document.createElement('button');
+        btn.className = 'nav-btn';
+        btn.textContent = i + 1;
+        btn.onclick = () => showQuestion(i);
+        grid.appendChild(btn);
+    }
+}
+
+function showQuestion(index) {
+    document.querySelectorAll('.question-card').forEach(card => card.classList.remove('active'));
+    document.getElementById(`question-${index}`).classList.add('active');
+    currentQuestion = index;
+    updateNavGrid();
+}
+
+function saveAnswer(index) {
+    const card = document.getElementById(`question-${index}`);
+    const inputs = card.querySelectorAll('input:checked');
+    if (inputs.length > 0) answers[index] = Array.from(inputs).map(i => parseInt(i.value));
+    else delete answers[index];
+    updateProgress();
+    updateNavGrid();
+}
+
+function updateNavGrid() {
+    document.querySelectorAll('.nav-btn').forEach((btn, i) => {
+        btn.classList.remove('current', 'answered', 'flagged');
+        if (i === currentQuestion) btn.classList.add('current');
+        if (answers[i]) btn.classList.add('answered');
+        if (flagged.has(i)) btn.classList.add('flagged');
+    });
+}
+
+function updateProgress() {
+    const count = Object.keys(answers).length;
+    document.getElementById('answered-count').textContent = count;
+    document.getElementById('progress-fill').style.width = `${(count / 75) * 100}%`;
+}
+
+function toggleFlag(index) {
+    const btn = document.querySelector(`#question-${index} .flag-btn`);
+    if (flagged.has(index)) { flagged.delete(index); btn.classList.remove('flagged'); }
+    else { flagged.add(index); btn.classList.add('flagged'); }
+    updateNavGrid();
+}
+
+function prevQuestion() { if (currentQuestion > 0) showQuestion(currentQuestion - 1); }
+function nextQuestion() { if (currentQuestion < questions.length - 1) showQuestion(currentQuestion + 1); }
+
+function startTimer() {
+    timerInterval = setInterval(() => {
+        if (examSubmitted) return;
+        timeRemaining--;
+        const m = Math.floor(timeRemaining / 60), s = timeRemaining % 60;
+        const d = document.getElementById('timer');
+        d.textContent = `${m}:${s.toString().padStart(2, '0')}`;
+        if (timeRemaining <= 300) d.classList.add('timer-warning');
+        if (timeRemaining <= 0) { clearInterval(timerInterval); document.getElementById('time-up-modal').classList.add('active'); submitExam(); }
+    }, 1000);
+}
+
+function showSubmitModal() {
+    const unanswered = 75 - Object.keys(answers).length;
+    let msg = 'Are you sure you want to submit?';
+    if (unanswered > 0) msg += `<br><br><strong>${unanswered} unanswered</strong>`;
+    if (flagged.size > 0) msg += `<br><strong>${flagged.size} flagged</strong>`;
+    document.getElementById('submit-message').innerHTML = msg;
+    document.getElementById('submit-modal').classList.add('active');
+}
+
+function closeModal() { document.getElementById('submit-modal').classList.remove('active'); }
+function closeTimeModal() { document.getElementById('time-up-modal').classList.remove('active'); }
+
+function submitExam() {
+    examSubmitted = true;
+    clearInterval(timerInterval);
+    closeModal();
+    calculateResults();
+}
+
+function arraysEqual(a, b) {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
+}
+
+function calculateResults() {
+    let correct = 0;
+    let domainScores = { Configuration: {c:0,t:0}, Ingest: {c:0,t:0}, Govern: {c:0,t:0}, Insight: {c:0,t:0}, CSDM: {c:0,t:0} };
+    questions.forEach((q, i) => {
+        domainScores[q.domain].t++;
+        const ua = (answers[i] || []).sort();
+        if (arraysEqual(ua, q.correct.sort())) { correct++; domainScores[q.domain].c++; }
+    });
+    const pct = Math.round((correct / 75) * 100);
+    const passed = pct >= 70;
+    document.querySelectorAll('.question-card').forEach(c => c.style.display = 'none');
+    document.getElementById('results-page').classList.add('active');
+    document.getElementById('score-circle').className = `score-circle ${passed ? 'score-pass' : 'score-fail'}`;
+    document.getElementById('score-percent').textContent = `${pct}%`;
+    document.getElementById('pass-fail-message').innerHTML = passed ? `<strong style="color:#00d4aa;">PASSED</strong> - ${correct}/75` : `<strong style="color:#ff6b6b;">NOT PASSED</strong> - ${correct}/75 (70% required)`;
+    const colors = { Configuration:'#1565c0', Ingest:'#e65100', Govern:'#2e7d32', Insight:'#7b1fa2', CSDM:'#c2185b' };
+    document.getElementById('domain-results').innerHTML = Object.entries(domainScores).map(([d,s]) => {
+        const p = Math.round((s.c/s.t)*100);
+        return `<div class="domain-row"><span class="domain-name">${d}</span><div class="domain-bar-container"><div class="domain-bar" style="width:${p}%;background:${colors[d]}"></div></div><span class="domain-score">${s.c}/${s.t} (${p}%)</span></div>`;
+    }).join('');
+    document.querySelector('.timer').innerHTML = '<div>Completed</div><div class="timer-display">--:--</div>';
+}
+
+function reviewAnswers() {
+    const section = document.getElementById('review-section');
+    section.style.display = 'block';
+    document.getElementById('review-content').innerHTML = questions.map((q, i) => {
+        const ua = (answers[i] || []).sort();
+        const isCorrect = arraysEqual(ua, q.correct.sort());
+        return `<div class="review-question ${isCorrect ? 'correct' : 'incorrect'}">
+            <div class="review-q-header"><strong>Q${i+1}. ${q.domain}</strong><span class="review-status ${isCorrect ? 'correct' : 'incorrect'}">${isCorrect ? 'Correct' : 'Incorrect'}</span></div>
+            <p>${q.question}</p>
+            <p><strong>Your answer:</strong> ${ua.length ? ua.map(a => String.fromCharCode(65+a)).join(', ') : 'Not answered'}</p>
+            <p><strong>Correct:</strong> ${q.correct.map(a => String.fromCharCode(65+a)).join(', ')}</p>
+            <p><em>${q.explanation}</em></p>
+        </div>`;
+    }).join('');
+    section.scrollIntoView({ behavior: 'smooth' });
+}
+
+function downloadReport() {
+    let correct = 0;
+    let ds = { Configuration:{c:0,t:0}, Ingest:{c:0,t:0}, Govern:{c:0,t:0}, Insight:{c:0,t:0}, CSDM:{c:0,t:0} };
+    questions.forEach((q,i) => { ds[q.domain].t++; const ua=(answers[i]||[]).sort(); if(arraysEqual(ua,q.correct.sort())){correct++;ds[q.domain].c++;} });
+    const pct = Math.round((correct/75)*100);
+    let r = `# CIS-DF Practice Exam Results\n\n**Date:** ${new Date().toLocaleDateString()}\n**Score:** ${correct}/75 (${pct}%)\n**Result:** ${pct>=70?'PASSED':'NOT PASSED'}\n\n## Domain Breakdown\n\n| Domain | Score | % |\n|--------|-------|---|\n`;
+    Object.entries(ds).forEach(([d,s]) => { r += `| ${d} | ${s.c}/${s.t} | ${Math.round((s.c/s.t)*100)}% |\n`; });
+    r += `\n## Question Review\n\n`;
+    questions.forEach((q,i) => {
+        const ua = (answers[i]||[]).sort();
+        const ic = arraysEqual(ua,q.correct.sort());
+        r += `### Q${i+1}. [${q.domain}] ${ic?'CORRECT':'INCORRECT'}\n${q.question}\n- Your answer: ${ua.length?ua.map(a=>String.fromCharCode(65+a)).join(', '):'Not answered'}\n- Correct: ${q.correct.map(a=>String.fromCharCode(65+a)).join(', ')}\n- *${q.explanation}*\n\n`;
+    });
+    const blob = new Blob([r], {type:'text/markdown'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `cis-df-results-${new Date().toISOString().split('T')[0]}.md`;
+    a.click();
+}
+
+init();
+</script>
+</body>
+</html>
